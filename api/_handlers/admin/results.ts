@@ -13,7 +13,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const { data, error } = await supabaseAdmin
     .from('quiz_results')
     .select(
-      'id, session_id, total_marks, obtained_marks, percentage, evaluation_status, reviewed_at, created_at, quiz_sessions(id, student_name, normalized_email, status, submitted_at, quiz_id, quizzes(title))'
+      'id, session_id, total_marks, obtained_marks, percentage, evaluation_status, reviewed_at, created_at, quiz_sessions(id, student_name, normalized_email, status, submitted_at, quiz_id, quizzes(title, passing_percentage))'
     )
     .order('created_at', { ascending: false });
 

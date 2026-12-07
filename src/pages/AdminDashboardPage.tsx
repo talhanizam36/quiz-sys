@@ -542,15 +542,20 @@ export function AdminDashboardPage() {
         ? filteredResults.filter((r) => selectedResultIds.includes(r.id))
         : filteredResults;
 
-    const rows = targetList.map((r) => ({
-      Student: r.quiz_sessions?.student_name || '',
-      Email: r.quiz_sessions?.normalized_email || '',
-      Quiz: r.quiz_sessions?.quizzes?.title || '',
-      Obtained: r.obtained_marks,
-      Total: r.total_marks,
-      Percentage: `${r.percentage}%`,
-      Status: formatStatusLabel(r.evaluation_status),
-    }));
+    const rows = targetList.map((r) => {
+      const passMark = Number(r.quiz_sessions?.quizzes?.passing_percentage ?? 60);
+      const passed = Number(r.percentage) >= passMark;
+      return {
+        Student: r.quiz_sessions?.student_name || '',
+        Email: r.quiz_sessions?.normalized_email || '',
+        Quiz: r.quiz_sessions?.quizzes?.title || '',
+        Obtained: r.obtained_marks,
+        Total: r.total_marks,
+        Percentage: `${r.percentage}%`,
+        Result: passed ? 'Pass' : 'Fail',
+        Status: formatStatusLabel(r.evaluation_status),
+      };
+    });
 
     if (format === 'pdf') {
       const win = window.open('', '_blank');
@@ -1116,11 +1121,26 @@ export function AdminDashboardPage() {
 
             {/* Quiz Summary Analytics Strip */}
             {filteredResults.length > 0 && (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                 <div className="gaming-card rounded-2xl p-4">
                   <div className="text-[11px] font-medium text-[#5c5c5c]">Submissions</div>
                   <div className="mt-1 text-xl font-bold text-[#141414]">
                     {filteredResults.length}
+                  </div>
+                </div>
+                <div className="gaming-card rounded-2xl p-4">
+                  <div className="text-[11px] font-medium text-[#5c5c5c]">Pass Rate</div>
+                  <div className="mt-1 text-xl font-bold text-[#2f6b34]">
+                    {Math.round(
+                      (filteredResults.filter(
+                        (r) =>
+                          Number(r.percentage) >=
+                          Number(r.quiz_sessions?.quizzes?.passing_percentage ?? 60)
+                      ).length /
+                        filteredResults.length) *
+                        100
+                    )}
+                    %
                   </div>
                 </div>
                 <div className="gaming-card rounded-2xl p-4">
@@ -1199,6 +1219,19 @@ export function AdminDashboardPage() {
                         <td className="py-3.5 max-w-[180px] truncate text-slate-700">{r.quiz_sessions?.quizzes?.title}</td>
                         <td className="py-3.5 whitespace-nowrap font-mono font-semibold text-[#141414]">
                           {r.obtained_marks} / {r.total_marks} ({r.percentage}%)
+                          <span
+                            className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              Number(r.percentage) >=
+                              Number(r.quiz_sessions?.quizzes?.passing_percentage ?? 60)
+                                ? 'bg-[#dff164] text-[#141414]'
+                                : 'bg-[#a8372b]/15 text-[#a8372b]'
+                            }`}
+                          >
+                            {Number(r.percentage) >=
+                            Number(r.quiz_sessions?.quizzes?.passing_percentage ?? 60)
+                              ? 'Pass'
+                              : 'Fail'}
+                          </span>
                         </td>
                         <td className="py-3.5 whitespace-nowrap">
                           <span
