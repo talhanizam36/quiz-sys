@@ -22,7 +22,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     .order('created_at', { ascending: false });
 
   if (error) {
-    return res.status(500).json({ error: 'Failed to load quizzes' });
+    return res.status(500).json({ error: 'Failed to load quizzes', details: error.message, code: error.code });
   }
 
   const quizIds = (quizzes || []).map((q) => q.id);
