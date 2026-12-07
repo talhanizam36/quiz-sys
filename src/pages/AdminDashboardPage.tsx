@@ -88,6 +88,7 @@ export function AdminDashboardPage() {
   const [importPreview, setImportPreview] = useState<any[]>([]);
   const [importErrors, setImportErrors] = useState<string[]>([]);
 
+  const [loadingReview, setLoadingReview] = useState(false);
   const [reviewDetail, setReviewDetail] = useState<{
     result: any;
     questions: AdminQuestion[];
@@ -423,17 +424,25 @@ export function AdminDashboardPage() {
   }
 
   async function openReviewModal(resultOrSessionId: string) {
-    const res = await fetch(`/api/admin/results/${resultOrSessionId}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (res.ok) {
-      const data = await res.json();
-      setReviewDetail(data);
-      const initial: Record<string, number> = {};
-      for (const a of data.answers || []) {
-        initial[a.question_id] = Number(a.marks_awarded) || 0;
+    setLoadingReview(true);
+    try {
+      const res = await fetch(`/api/admin/results/${resultOrSessionId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setReviewDetail(data);
+        const initial: Record<string, number> = {};
+        for (const a of data.answers || []) {
+          initial[a.question_id] = Number(a.marks_awarded) || 0;
+        }
+        setMarkOverrides(initial);
+      } else {
+        const d = await res.json().catch(() => ({}));
+        setActionError(d.error || 'Failed to load student response');
       }
-      setMarkOverrides(initial);
+    } finally {
+      setLoadingReview(false);
     }
   }
 
@@ -1507,6 +1516,15 @@ export function AdminDashboardPage() {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Loading Review Overlay */}
+      {loadingReview && !reviewDetail && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 backdrop-blur-sm">
+          <div className="gaming-card px-6 py-4 text-sm font-semibold text-[#141414]">
+            Loading student response...
           </div>
         </div>
       )}

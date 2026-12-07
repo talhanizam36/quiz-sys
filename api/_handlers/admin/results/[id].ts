@@ -13,21 +13,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const id = typeof req.query.id === 'string' ? req.query.id : '';
   if (!id) return res.status(400).json({ error: 'Result or Session ID required' });
 
-  // Support lookup by result id or session id
-  let { data: result } = await supabaseAdmin
+  const { data: result } = await supabaseAdmin
     .from('quiz_results')
     .select('*, quiz_sessions(*, quizzes(*))')
-    .eq('id', id)
+    .or(`id.eq.${id},session_id.eq.${id}`)
     .maybeSingle();
-
-  if (!result) {
-    const bySession = await supabaseAdmin
-      .from('quiz_results')
-      .select('*, quiz_sessions(*, quizzes(*))')
-      .eq('session_id', id)
-      .maybeSingle();
-    result = bySession.data;
-  }
 
   if (!result) return res.status(404).json({ error: 'Submission not found' });
 
