@@ -46,7 +46,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Grade MCQs server-side
   const { data: questions } = await supabaseAdmin
     .from('questions')
-    .select('id, question_type, correct_answer, marks')
+    .select('id, question_type, title, description, correct_answer, marks, explanation')
     .eq('quiz_id', session.quiz_id);
 
   const { data: answers } = await supabaseAdmin
@@ -90,8 +90,51 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           .eq('id', ans.id);
       }
     } else {
-      // code / practical questions require manual or isolated runner review
+      // code / practical questions: optional Gemini AI pre-grading, still flagged pending_review for instructor
       hasManualReview = true;
+      const geminiKey = process.env.GEMINI_API_KEY;
+      if (geminiKey && ans?.submitted_code?.trim()) {
+        try {
+          const prompt = `You are grading a web development student's practical/code answer.
+Question: ${q.title}
+Instructions: ${q.description || ''}
+Expected Criteria/Notes: ${q.explanation || ''}
+Max Marks: ${qMarks}
+Student Code:
+\`\`\`
+${ans.submitted_code.slice(0, 4000)}
+\`\`\`
+Respond ONLY with valid JSON: {"marks": <number between 0 and ${qMarks}>, "feedback": "<short 1-2 sentence review>"}`;
+
+          const aiRes = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: { responseMimeType: 'application/json' },
+              }),
+            }
+          );
+          if (aiRes.ok) {
+            const aiData = await aiRes.json();
+            const rawText = aiData?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+            const parsed = JSON.parse(rawText);
+            const suggested = Math.min(qMarks, Math.max(0, Number(parsed.marks) || 0));
+            obtainedMarks += suggested;
+            await supabaseAdmin
+              .from('student_answers')
+              .update({
+                marks_awarded: suggested,
+                execution_result: { ai_graded: true, ai_feedback: String(parsed.feedback || '') },
+              })
+              .eq('id', ans.id);
+          }
+        } catch {
+          // Fallback silently to manual review if AI call fails
+        }
+      }
     }
   }
 

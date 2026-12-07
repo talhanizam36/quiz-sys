@@ -1851,6 +1851,12 @@ export function AdminDashboardPage() {
                       </div>
                     ) : (
                       <div className="mt-3 space-y-3">
+                        {ans?.execution_result?.ai_feedback && (
+                          <div className="rounded-xl border border-[#141414]/15 bg-[#dff164]/40 px-3.5 py-2.5 text-xs text-[#141414]">
+                            <span className="font-bold">AI Pre-Grade Note:</span>{' '}
+                            {ans.execution_result.ai_feedback}
+                          </div>
+                        )}
                         <pre className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-900 p-3 text-xs text-slate-100">
                           <code>{ans?.submitted_code || '// No code submitted'}</code>
                         </pre>
