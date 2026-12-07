@@ -14,6 +14,7 @@ import {
   Eye,
   FileSpreadsheet,
   Globe,
+  LogOut,
   Plus,
   Search,
   Trash2,
@@ -566,7 +567,7 @@ export function AdminDashboardPage() {
             title="Sign Out"
             className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-[#a6a6a2] hover:bg-[#222223] hover:text-white"
           >
-            <ChevronLeft className="h-4 w-4" />
+            <LogOut className="h-4 w-4" />
           </button>
         </div>
 
