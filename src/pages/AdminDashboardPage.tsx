@@ -665,7 +665,8 @@ export function AdminDashboardPage() {
                     <h3 className="mt-4 text-lg font-bold text-slate-900">{q.title}</h3>
                     <p className="mt-1 line-clamp-2 text-xs text-slate-500">{q.description}</p>
                     <p className="mt-3 text-xs font-medium text-slate-600">
-                      {q.duration_minutes} mins • {q.difficulty} • Pass {q.passing_percentage}%
+                      {(q as any).questions?.[0]?.count ?? 0} Qs • {q.duration_minutes} mins •{' '}
+                      {q.difficulty} • Pass {q.passing_percentage}%
                     </p>
                     {(q.start_at || q.end_at) && (
                       <p className="mt-1.5 text-[11px] text-indigo-600 font-medium">
