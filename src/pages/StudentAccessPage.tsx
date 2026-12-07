@@ -2,16 +2,17 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
+  ArrowUpRight,
+  Check,
   Clock,
   Code2,
   Compass,
   FileQuestion,
-  Flame,
   Gamepad2,
   KeyRound,
   Lock,
+  LogOut,
   Play,
-  Sparkles,
   Trophy,
   UserCheck,
 } from 'lucide-react';
@@ -29,6 +30,7 @@ export function StudentAccessPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'available' | 'completed'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedQuiz, setSelectedQuiz] = useState<PublicQuiz | null>(null);
+  const [activePreviewQuizId, setActivePreviewQuizId] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -48,7 +50,9 @@ export function StudentAccessPage() {
             .then(async (res) => {
               if (res.ok) {
                 const data = await res.json();
-                setQuizzes(data.quizzes || []);
+                const list = data.quizzes || [];
+                setQuizzes(list);
+                if (list[0]) setActivePreviewQuizId(list[0].id);
                 setStep('dashboard');
               }
             })
@@ -95,7 +99,9 @@ export function StudentAccessPage() {
       } else {
         sessionStorage.setItem('dq_student_name', studentName.trim());
         sessionStorage.setItem('dq_student_email', email.trim());
-        setQuizzes(data.quizzes || []);
+        const list = data.quizzes || [];
+        setQuizzes(list);
+        if (list[0]) setActivePreviewQuizId(list[0].id);
         setStep('dashboard');
       }
     } catch {
@@ -132,10 +138,10 @@ export function StudentAccessPage() {
     }
   }
 
-  const difficultyColor: Record<string, string> = {
-    Beginner: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    Intermediate: 'bg-amber-50 text-amber-700 border-amber-200',
-    Advanced: 'bg-rose-50 text-rose-700 border-rose-200',
+  const difficultyPill: Record<string, string> = {
+    Beginner: 'bg-[#93d3e6] text-[#141414]',
+    Intermediate: 'bg-[#f3c95e] text-[#141414]',
+    Advanced: 'bg-[#f27b69] text-[#141414]',
   };
 
   const categories = ['All', ...Array.from(new Set(quizzes.map((q) => q.category)))];
@@ -156,90 +162,86 @@ export function StudentAccessPage() {
     (q) => q.attempt_status === 'available' || q.attempt_status === 'in_progress'
   ).length;
   const completedCount = quizzes.filter((q) => q.attempt_status === 'completed').length;
+  const pct = quizzes.length > 0 ? Math.round((completedCount / quizzes.length) * 100) : 0;
+  const dashOffset = 188.5 - (188.5 * pct) / 100;
 
-  return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <Navbar studentName={step === 'dashboard' ? studentName : undefined} />
-
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        {(step === 'password' || step === 'info') && (
-          <div className="mx-auto mt-6 grid max-w-5xl grid-cols-1 items-center gap-10 lg:grid-cols-12">
-            {/* Left Showcase */}
-            <div className="space-y-6 lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-indigo-700">
-                <Gamepad2 className="h-4 w-4 text-indigo-600" />
-                <span>Interactive Coding Arena</span>
+  if (step === 'password' || step === 'info') {
+    return (
+      <div className="min-h-screen bg-[#e7e7e7] text-[#141414]">
+        <Navbar />
+        <main className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
+          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+            {/* Left Dark Clozly Frame Showcase */}
+            <div className="clozly-frame p-8 lg:col-span-7">
+              <div className="inline-flex items-center gap-2 rounded-full bg-[#dff164] px-3.5 py-1 text-xs font-bold text-[#141414]">
+                <Gamepad2 className="h-3.5 w-3.5" />
+                <span>DevQuest Arena</span>
               </div>
-              <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-5xl">
-                Level Up Your <span className="text-indigo-600">Web Dev Skills</span>
+              <h1 className="mt-5 text-3xl font-semibold tracking-tight text-[#f3f3f1] sm:text-4xl">
+                Web Development Assessment Workspace
               </h1>
-              <p className="max-w-lg text-sm leading-relaxed text-slate-600">
-                Enter the assessment arena to tackle interactive MCQs and real-time HTML, CSS, and
-                JavaScript challenges in an isolated sandbox.
+              <p className="mt-3 max-w-lg text-sm text-[#a6a6a2]">
+                Complete multiple-choice questions and live HTML, CSS, and JavaScript practical
+                tasks inside an isolated coding sandbox.
               </p>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {[
-                  { icon: Code2, title: 'Live Sandbox', desc: 'Isolated code & preview' },
-                  { icon: Clock, title: 'Auto-Saved', desc: 'Resume on refresh' },
-                  { icon: Trophy, title: 'Fair Play', desc: 'One attempt per quiz' },
+                  { icon: Code2, title: 'Live Sandbox', desc: 'Isolated preview', bg: 'bg-[#dff164] text-[#141414]' },
+                  { icon: Clock, title: 'Auto-Saved', desc: 'Resume on refresh', bg: 'bg-[#b9d6ef] text-[#141414]' },
+                  { icon: Trophy, title: 'One Attempt', desc: 'Verified by email', bg: 'bg-[#222223] text-[#f3f3f1]' },
                 ].map((item) => {
                   const Icon = item.icon;
                   return (
-                    <div
-                      key={item.title}
-                      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-                    >
-                      <Icon className="h-5 w-5 text-indigo-600" />
-                      <div className="mt-2 text-xs font-bold text-slate-900">{item.title}</div>
-                      <div className="mt-0.5 text-[11px] text-slate-500">{item.desc}</div>
+                    <div key={item.title} className={`rounded-[20px] p-4 ${item.bg}`}>
+                      <Icon className="h-5 w-5" />
+                      <div className="mt-3 text-xs font-bold">{item.title}</div>
+                      <div className="mt-0.5 text-[11px] opacity-80">{item.desc}</div>
                     </div>
                   );
                 })}
               </div>
             </div>
 
-            {/* Right Access / Profile Card */}
+            {/* Right Clozly Card */}
             <div className="lg:col-span-5">
               {step === 'password' ? (
-                <div className="gaming-card rounded-3xl p-8">
-                  <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl border border-indigo-200 bg-indigo-50">
-                    <KeyRound className="h-6 w-6 text-indigo-600" />
+                <div className="gaming-card p-8">
+                  <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#dff164] text-[#141414]">
+                    <KeyRound className="h-6 w-6" />
                   </div>
-                  <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
-                    Student Arena Access
-                  </h2>
-                  <p className="mt-2 text-sm text-slate-500">
-                    Enter the common assessment access password provided by your instructor.
+                  <h2 className="text-2xl font-semibold text-[#141414]">Student Access</h2>
+                  <p className="mt-1.5 text-sm text-[#5c5c5c]">
+                    Enter the access password provided by your instructor.
                   </p>
 
                   {error && (
-                    <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                    <div className="mt-4 rounded-xl bg-[#a8372b]/10 px-4 py-3 text-sm font-medium text-[#a8372b]">
                       {error}
                     </div>
                   )}
 
                   <form onSubmit={handleVerifyPassword} className="mt-6 space-y-4">
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#5c5c5c]">
                         Access Password
                       </label>
                       <div className="relative">
-                        <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                        <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-[#5c5c5c]" />
                         <input
                           type="password"
                           required
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
-                          placeholder="Enter access password"
-                          className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
+                          placeholder="Enter password"
+                          className="w-full rounded-xl border border-[#141414]/15 bg-white py-3 pl-10 pr-4 text-sm text-[#141414] focus:border-[#141414] focus:outline-none"
                         />
                       </div>
                     </div>
                     <button
                       type="submit"
                       disabled={loading}
-                      className="glow-btn flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold text-white disabled:opacity-50"
+                      className="glow-btn flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50"
                     >
                       <span>{loading ? 'Verifying...' : 'Unlock Assessments'}</span>
                       <ArrowRight className="h-4 w-4" />
@@ -247,26 +249,24 @@ export function StudentAccessPage() {
                   </form>
                 </div>
               ) : (
-                <div className="gaming-card rounded-3xl p-8">
-                  <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl border border-indigo-200 bg-indigo-50">
-                    <UserCheck className="h-6 w-6 text-indigo-600" />
+                <div className="gaming-card p-8">
+                  <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#b9d6ef] text-[#141414]">
+                    <UserCheck className="h-6 w-6" />
                   </div>
-                  <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
-                    Player Profile
-                  </h2>
-                  <p className="mt-2 text-sm text-slate-500">
-                    Enter your full name and email address to enter the assessment arena.
+                  <h2 className="text-2xl font-semibold text-[#141414]">Student Profile</h2>
+                  <p className="mt-1.5 text-sm text-[#5c5c5c]">
+                    Enter your full name and email address to view your quizzes.
                   </p>
 
                   {error && (
-                    <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                    <div className="mt-4 rounded-xl bg-[#a8372b]/10 px-4 py-3 text-sm font-medium text-[#a8372b]">
                       {error}
                     </div>
                   )}
 
                   <form onSubmit={handleLoadDashboard} className="mt-6 space-y-4">
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#5c5c5c]">
                         Full Name
                       </label>
                       <input
@@ -276,11 +276,11 @@ export function StudentAccessPage() {
                         value={studentName}
                         onChange={(e) => setStudentName(e.target.value)}
                         placeholder="e.g. Alex Rivera"
-                        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
+                        className="w-full rounded-xl border border-[#141414]/15 bg-white px-4 py-3 text-sm text-[#141414] focus:border-[#141414] focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#5c5c5c]">
                         Email Address
                       </label>
                       <input
@@ -289,15 +289,15 @@ export function StudentAccessPage() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="alex@example.com"
-                        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
+                        className="w-full rounded-xl border border-[#141414]/15 bg-white px-4 py-3 text-sm text-[#141414] focus:border-[#141414] focus:outline-none"
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={loading}
-                      className="glow-btn flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold text-white disabled:opacity-50"
+                      className="glow-btn flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50"
                     >
-                      <span>{loading ? 'Loading...' : 'Enter Arena'}</span>
+                      <span>{loading ? 'Loading...' : 'Enter Workspace'}</span>
                       <ArrowRight className="h-4 w-4" />
                     </button>
                   </form>
@@ -305,339 +305,378 @@ export function StudentAccessPage() {
               )}
             </div>
           </div>
-        )}
+        </main>
+      </div>
+    );
+  }
 
-        {step === 'dashboard' && (
-          <div className="flex flex-col gap-6 lg:flex-row">
-            {/* Light Sidebar */}
-            <aside className="hidden w-60 shrink-0 flex-col justify-between rounded-3xl border border-slate-200 bg-white p-4 shadow-sm lg:flex">
-              <div className="space-y-1.5">
-                <div className="px-3 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
-                  Workspace
-                </div>
-                <button
-                  onClick={() => setStatusFilter('all')}
-                  className={`flex w-full items-center justify-between rounded-2xl px-4 py-2.5 text-sm font-semibold transition ${
-                    statusFilter === 'all'
-                      ? 'border border-indigo-200 bg-indigo-50 text-indigo-700'
-                      : 'text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Gamepad2 className="h-4 w-4" />
-                    All Quizzes
-                  </span>
-                  <span className="text-xs">{quizzes.length}</span>
-                </button>
-                <button
-                  onClick={() => setStatusFilter('available')}
-                  className={`flex w-full items-center justify-between rounded-2xl px-4 py-2.5 text-sm font-semibold transition ${
-                    statusFilter === 'available'
-                      ? 'border border-indigo-200 bg-indigo-50 text-indigo-700'
-                      : 'text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Compass className="h-4 w-4" />
-                    Available
-                  </span>
-                  <span className="text-xs">{availableCount}</span>
-                </button>
-                <button
-                  onClick={() => setStatusFilter('completed')}
-                  className={`flex w-full items-center justify-between rounded-2xl px-4 py-2.5 text-sm font-semibold transition ${
-                    statusFilter === 'completed'
-                      ? 'border border-indigo-200 bg-indigo-50 text-indigo-700'
-                      : 'text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Trophy className="h-4 w-4" />
-                    Completed
-                  </span>
-                  <span className="text-xs">{completedCount}</span>
-                </button>
-              </div>
+  return (
+    <div className="min-h-screen bg-[#e7e7e7] text-[#141414] lg:flex lg:h-screen lg:gap-3.5 lg:p-3">
+      {/* Mobile Header */}
+      <div className="lg:hidden">
+        <Navbar studentName={studentName} />
+      </div>
 
-              <div className="space-y-3">
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                  <div className="flex items-center gap-2 text-xs font-bold text-amber-600">
-                    <Trophy className="h-4 w-4" />
-                    <span>One-Attempt Rule</span>
-                  </div>
-                  <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
-                    Progress auto-saves. You can refresh anytime during an active quiz.
-                  </p>
-                </div>
-                <button
-                  onClick={() => {
-                    sessionStorage.removeItem('dq_student_name');
-                    sessionStorage.removeItem('dq_student_email');
-                    setStep('info');
-                  }}
-                  className="w-full rounded-xl border border-slate-200 bg-white py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                >
-                  Switch Student
-                </button>
-              </div>
-            </aside>
+      {/* Clozly Left Floating Dark Frame (.side = .rail + .work) */}
+      <aside className="clozly-frame hidden shrink-0 p-3 lg:flex lg:gap-3">
+        {/* Icon Rail (58px) */}
+        <div className="flex w-[54px] flex-col items-center justify-between border-r border-white/10 pr-2.5">
+          <div className="flex flex-col items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#dff164] text-[#141414]">
+              <Code2 className="h-5 w-5" />
+            </div>
+            <button
+              onClick={() => setStatusFilter('all')}
+              title="All Assessments"
+              className={`flex h-11 w-11 items-center justify-center rounded-full transition ${
+                statusFilter === 'all'
+                  ? 'bg-[#dff164] text-[#141414]'
+                  : 'bg-[#222223] text-[#f3f3f1] hover:bg-[#2d2d2e]'
+              }`}
+            >
+              <Gamepad2 className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => setStatusFilter('available')}
+              title="Available"
+              className={`flex h-11 w-11 items-center justify-center rounded-full transition ${
+                statusFilter === 'available'
+                  ? 'bg-[#dff164] text-[#141414]'
+                  : 'bg-[#222223] text-[#f3f3f1] hover:bg-[#2d2d2e]'
+              }`}
+            >
+              <Compass className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => setStatusFilter('completed')}
+              title="Completed"
+              className={`flex h-11 w-11 items-center justify-center rounded-full transition ${
+                statusFilter === 'completed'
+                  ? 'bg-[#dff164] text-[#141414]'
+                  : 'bg-[#222223] text-[#f3f3f1] hover:bg-[#2d2d2e]'
+              }`}
+            >
+              <Trophy className="h-4 w-4" />
+            </button>
+          </div>
 
-            {/* Main Content: 2-Column Layout (Quests Left + Your Stats Right) */}
-            <div className="flex-1 grid grid-cols-1 gap-6 xl:grid-cols-12">
-              {/* Left 8 cols: Hero + Filter + Cards + Active Strip */}
-              <div className="space-y-6 xl:col-span-8">
-                {/* Hero Banner */}
-                <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-                  <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                    <div>
-                      <div className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-indigo-700">
-                        <Flame className="h-3.5 w-3.5" />
-                        <span>Welcome, {studentName}</span>
-                      </div>
-                      <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900">
-                        Assessment Quests
-                      </h1>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Complete MCQs and live coding challenges in an isolated sandbox.
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5">
-                      <Sparkles className="h-4 w-4 text-indigo-600" />
-                      <div>
-                        <div className="text-[10px] uppercase tracking-wider text-slate-400">
-                          Player
-                        </div>
-                        <div className="text-xs font-semibold text-slate-800">{email}</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+          <button
+            onClick={() => {
+              sessionStorage.removeItem('dq_student_name');
+              sessionStorage.removeItem('dq_student_email');
+              setStep('info');
+            }}
+            title="Switch Student"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-[#a6a6a2] hover:bg-[#222223] hover:text-white"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
 
-                {/* Category Filter Pills & Search */}
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {categories.map((cat) => (
-                      <button
-                        key={cat}
-                        onClick={() => setSelectedCategory(cat)}
-                        className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                          selectedCategory === cat
-                            ? 'bg-slate-900 text-white shadow-sm'
-                            : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
-                        }`}
-                      >
-                        {cat}
-                      </button>
-                    ))}
-                  </div>
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search assessments..."
-                    className="w-full sm:w-48 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none"
-                  />
-                </div>
-
-                {error && (
-                  <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-                    {error}
-                  </div>
-                )}
-
-                {filteredQuizzes.length === 0 ? (
-                  <div className="gaming-card rounded-3xl p-10 text-center">
-                    <p className="text-sm text-slate-500">No assessments match your filter.</p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    {filteredQuizzes.map((quiz) => {
-                      const isCompleted = quiz.attempt_status === 'completed';
-                      const isUpcoming = quiz.attempt_status === 'upcoming';
-                      const isInProgress = quiz.attempt_status === 'in_progress';
-
-                      return (
-                        <div
-                          key={quiz.id}
-                          className="gaming-card flex flex-col justify-between overflow-hidden rounded-3xl p-5"
-                        >
-                          <div>
-                            <div className="flex items-center justify-between">
-                              <button
-                                disabled={isCompleted || isUpcoming}
-                                onClick={() => setSelectedQuiz(quiz)}
-                                className={`flex h-10 w-10 items-center justify-center rounded-full transition ${
-                                  isCompleted
-                                    ? 'bg-emerald-50 text-emerald-600'
-                                    : isUpcoming
-                                      ? 'bg-slate-100 text-slate-400'
-                                      : 'bg-slate-900 text-white hover:bg-indigo-600 shadow-sm'
-                                }`}
-                              >
-                                <Play className="h-4 w-4 ml-0.5" />
-                              </button>
-                              <span
-                                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                                  difficultyColor[quiz.difficulty] || ''
-                                }`}
-                              >
-                                {quiz.difficulty}
-                              </span>
-                            </div>
-
-                            <div className="mt-4">
-                              <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-600">
-                                {quiz.category}
-                              </div>
-                              <h2 className="mt-1 text-base font-bold text-slate-900">
-                                {quiz.title}
-                              </h2>
-                              <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-500">
-                                {quiz.description}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
-                            <span className="flex items-center gap-1">
-                              <FileQuestion className="h-3.5 w-3.5 text-indigo-500" />
-                              {quiz.question_count} Qs
-                            </span>
-                            <span className="flex items-center gap-1">
-                              <Clock className="h-3.5 w-3.5 text-emerald-500" />
-                              {quiz.duration_minutes}m
-                            </span>
-                            <span className="font-semibold text-slate-700">
-                              {isCompleted
-                                ? 'Completed'
-                                : isUpcoming
-                                  ? 'Upcoming'
-                                  : isInProgress
-                                    ? 'Resume →'
-                                    : 'Start →'}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {/* Bottom Activity Strip (Downloads-style bar) */}
-                {quizzes.length > 0 && (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                        <Code2 className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <div className="text-sm font-bold text-slate-900">
-                          {quizzes[0].title}
-                        </div>
-                        <div className="text-xs text-slate-500">
-                          {quizzes[0].question_count} Questions • {quizzes[0].duration_minutes} mins
-                        </div>
-                      </div>
-                    </div>
-                    {quizzes[0].attempt_status !== 'completed' &&
-                      quizzes[0].attempt_status !== 'upcoming' && (
-                        <button
-                          onClick={() => setSelectedQuiz(quizzes[0])}
-                          className="glow-btn rounded-xl px-4 py-2 text-xs font-semibold text-white"
-                        >
-                          Quick Start
-                        </button>
-                      )}
-                  </div>
-                )}
-              </div>
-
-              {/* Right 4 cols: Your Stats Panel */}
-              <div className="xl:col-span-4">
-                <div className="gaming-card rounded-3xl p-6 space-y-6">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-base font-bold text-slate-900">Your stats</h2>
-                    <span className="text-xs font-semibold text-indigo-600">Live</span>
-                  </div>
-
-                  {/* Layered Radial Ring */}
-                  <div className="relative mx-auto flex h-44 w-44 items-center justify-center">
-                    <div className="absolute inset-2 rounded-full border-[10px] border-indigo-100" />
-                    <div className="absolute inset-4 rounded-full border-[10px] border-emerald-400/30 rotate-45" />
-                    <div className="flex h-32 w-32 flex-col items-center justify-center rounded-full border border-slate-200 bg-white shadow-sm">
-                      <span className="text-[11px] font-medium text-slate-400">Completed</span>
-                      <span className="text-3xl font-extrabold text-slate-900">
-                        {completedCount}/{quizzes.length}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* 3 Circular Stat Pills */}
-                  <div className="grid grid-cols-3 gap-2 text-center">
-                    <div className="flex flex-col items-center">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
-                        <Gamepad2 className="h-4 w-4" />
-                      </div>
-                      <div className="mt-2 text-sm font-bold text-slate-900">{quizzes.length}</div>
-                      <div className="text-[11px] text-slate-500">Total</div>
-                    </div>
-                    <div className="flex flex-col items-center">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-50 text-amber-600">
-                        <Compass className="h-4 w-4" />
-                      </div>
-                      <div className="mt-2 text-sm font-bold text-slate-900">{availableCount}</div>
-                      <div className="text-[11px] text-slate-500">Available</div>
-                    </div>
-                    <div className="flex flex-col items-center">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                        <Trophy className="h-4 w-4" />
-                      </div>
-                      <div className="mt-2 text-sm font-bold text-slate-900">{completedCount}</div>
-                      <div className="text-[11px] text-slate-500">Done</div>
-                    </div>
-                  </div>
-
-                  {/* Weekly Activity Bars */}
-                  <div className="border-t border-slate-100 pt-4">
-                    <div className="mb-3 flex items-center justify-between text-xs">
-                      <span className="font-semibold text-slate-700">This week</span>
-                      <span className="font-semibold text-emerald-600">Active Arena</span>
-                    </div>
-                    <div className="grid grid-cols-7 items-end gap-2 h-16">
-                      {[
-                        { d: 'M', h: 'h-6', active: false },
-                        { d: 'T', h: 'h-9', active: false },
-                        { d: 'W', h: 'h-5', active: false },
-                        { d: 'T', h: 'h-11', active: false },
-                        { d: 'F', h: 'h-7', active: false },
-                        { d: 'S', h: 'h-10', active: false },
-                        { d: 'S', h: 'h-12', active: true },
-                      ].map((bar, i) => (
-                        <div key={i} className="flex flex-col items-center gap-1.5">
-                          <div
-                            className={`w-2.5 rounded-full ${bar.h} ${
-                              bar.active ? 'bg-indigo-600' : 'bg-slate-200'
-                            }`}
-                          />
-                          <span className="text-[10px] font-medium text-slate-400">{bar.d}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+        {/* Worklist Drawer (280px) */}
+        <div className="flex w-[270px] flex-col gap-3 overflow-y-auto pr-1">
+          {/* 2x2 KPI Filter Tiles */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              onClick={() => setStatusFilter('all')}
+              className={`min-h-[78px] rounded-[20px] p-3 text-left transition ${
+                statusFilter === 'all'
+                  ? 'border border-[#dff164] bg-[#2d2d2e]'
+                  : 'bg-[#222223] hover:bg-[#2d2d2e]'
+              }`}
+            >
+              <div className="text-[11px] text-[#a6a6a2]">All Quests</div>
+              <div className="mt-1 text-xl font-bold text-[#f3f3f1]">{quizzes.length}</div>
+            </button>
+            <button
+              onClick={() => setStatusFilter('available')}
+              className={`min-h-[78px] rounded-[20px] p-3 text-left transition ${
+                statusFilter === 'available'
+                  ? 'border border-[#dff164] bg-[#2d2d2e]'
+                  : 'bg-[#222223] hover:bg-[#2d2d2e]'
+              }`}
+            >
+              <div className="text-[11px] text-[#93d3e6]">Available</div>
+              <div className="mt-1 text-xl font-bold text-[#f3f3f1]">{availableCount}</div>
+            </button>
+            <button
+              onClick={() => setStatusFilter('completed')}
+              className={`min-h-[78px] rounded-[20px] p-3 text-left transition ${
+                statusFilter === 'completed'
+                  ? 'border border-[#dff164] bg-[#2d2d2e]'
+                  : 'bg-[#222223] hover:bg-[#2d2d2e]'
+              }`}
+            >
+              <div className="text-[11px] text-[#dff164]">Completed</div>
+              <div className="mt-1 text-xl font-bold text-[#f3f3f1]">{completedCount}</div>
+            </button>
+            <div className="min-h-[78px] rounded-[20px] bg-[#222223] p-3 text-left">
+              <div className="text-[11px] text-[#f3c95e]">Player</div>
+              <div className="mt-1 truncate text-xs font-semibold text-[#f3f3f1]">
+                {studentName}
               </div>
             </div>
           </div>
-        )}
+
+          <div className="px-1 pt-1 text-[11px] font-bold uppercase tracking-wider text-[#a6a6a2]">
+            Assessments
+          </div>
+
+          <div className="space-y-2">
+            {quizzes.map((q) => {
+              const isSelected = activePreviewQuizId === q.id;
+              return (
+                <button
+                  key={q.id}
+                  onClick={() => setActivePreviewQuizId(q.id)}
+                  className={`w-full rounded-[22px] p-3.5 text-left transition ${
+                    isSelected
+                      ? 'bg-[#dff164] text-[#141414]'
+                      : 'bg-[#222223] text-[#f3f3f1] hover:bg-[#2d2d2e]'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="text-sm font-semibold leading-snug">{q.title}</div>
+                    <ArrowUpRight className="h-4 w-4 shrink-0 opacity-70" />
+                  </div>
+                  <div className="mt-1 text-[11px] opacity-75">
+                    {q.category} · {q.duration_minutes}m
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Scrollable Area */}
+      <main className="flex-1 overflow-y-auto px-4 py-5 lg:px-6 lg:py-4">
+        <div className="mx-auto max-w-[1200px]">
+          {/* Page Header (.phead) */}
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-semibold tracking-tight text-[#141414]">Assessments</h1>
+              <p className="mt-0.5 text-sm text-[#5c5c5c]">
+                {availableCount} available · {completedCount} completed · {email}
+              </p>
+            </div>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search assessments..."
+              className="w-full sm:w-64 rounded-full border border-[#141414]/15 bg-[#fafafa] px-4 py-2 text-sm text-[#141414] placeholder-[#5c5c5c] focus:border-[#141414] focus:outline-none"
+            />
+          </div>
+
+          {/* Underline Section Tabs (.tabs) */}
+          <div className="mb-5 flex items-center gap-6 border-b border-[#141414]/15">
+            {[
+              { id: 'all', label: 'All', count: quizzes.length },
+              { id: 'available', label: 'Available', count: availableCount },
+              { id: 'completed', label: 'Completed', count: completedCount },
+            ].map((t) => {
+              const active = statusFilter === t.id;
+              return (
+                <button
+                  key={t.id}
+                  onClick={() => setStatusFilter(t.id as any)}
+                  className={`relative flex items-center gap-2 pb-3 text-sm font-semibold transition ${
+                    active ? 'text-[#141414]' : 'text-[#5c5c5c] hover:text-[#141414]'
+                  }`}
+                >
+                  <span>{t.label}</span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                      active ? 'bg-[#dff164] text-[#141414]' : 'bg-[#141414]/10 text-[#5c5c5c]'
+                    }`}
+                  >
+                    {t.count}
+                  </span>
+                  {active && (
+                    <span className="absolute bottom-0 left-0 right-0 h-[3px] rounded-full bg-[#141414]" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Category Filter Chips */}
+          <div className="mb-5 flex flex-wrap items-center gap-2">
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setSelectedCategory(cat)}
+                className={`h-[34px] rounded-full px-4 text-xs font-semibold transition ${
+                  selectedCategory === cat
+                    ? 'bg-[#141414] text-[#f6f6f3]'
+                    : 'bg-[#fafafa] text-[#333333] ring-1 ring-[#141414]/10 hover:bg-[#f1f1f1]'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          {error && (
+            <div className="mb-5 rounded-2xl bg-[#a8372b]/10 px-4 py-3 text-sm font-medium text-[#a8372b]">
+              {error}
+            </div>
+          )}
+
+          {/* Clozly 2-Column Tasks Grid (Main + 340px Sticky Side) */}
+          <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+            {/* Left: Grouped Checklist-Style Cards */}
+            <div className="gaming-card p-5">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-[17px] font-semibold text-[#141414]">Your Quests</h2>
+                <span className="text-xs font-medium text-[#5c5c5c]">
+                  {filteredQuizzes.length} assessments
+                </span>
+              </div>
+
+              {filteredQuizzes.length === 0 ? (
+                <div className="py-10 text-center text-sm text-[#5c5c5c]">
+                  No assessments match your filter.
+                </div>
+              ) : (
+                <ul className="divide-y divide-[#141414]/10">
+                  {filteredQuizzes.map((quiz) => {
+                    const isCompleted = quiz.attempt_status === 'completed';
+                    const isUpcoming = quiz.attempt_status === 'upcoming';
+                    const isInProgress = quiz.attempt_status === 'in_progress';
+
+                    return (
+                      <li
+                        key={quiz.id}
+                        className="flex flex-wrap items-center justify-between gap-3 py-3.5"
+                      >
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <div
+                            className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[7px] border ${
+                              isCompleted
+                                ? 'border-[#141414] bg-[#dff164] text-[#141414]'
+                                : 'border-[#141414]/25 bg-white'
+                            }`}
+                          >
+                            {isCompleted && <Check className="h-3.5 w-3.5 stroke-[3]" />}
+                          </div>
+
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[#f1f1f1] text-[#141414]">
+                            <FileQuestion className="h-4 w-4" />
+                          </div>
+
+                          <div className="min-w-0">
+                            <div
+                              className={`truncate text-sm font-semibold ${
+                                isCompleted ? 'line-through text-[#5c5c5c]' : 'text-[#141414]'
+                              }`}
+                            >
+                              {quiz.title}
+                            </div>
+                            <div className="text-xs text-[#5c5c5c]">
+                              {quiz.category} · {quiz.question_count} Questions ·{' '}
+                              {quiz.duration_minutes} mins
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                              difficultyPill[quiz.difficulty] || ''
+                            }`}
+                          >
+                            {quiz.difficulty}
+                          </span>
+
+                          {isCompleted ? (
+                            <span className="rounded-full bg-[#2f6b34]/15 px-3 py-1.5 text-xs font-semibold text-[#2f6b34]">
+                              Done
+                            </span>
+                          ) : isUpcoming ? (
+                            <span className="rounded-full bg-[#141414]/10 px-3 py-1.5 text-xs font-semibold text-[#5c5c5c]">
+                              Upcoming
+                            </span>
+                          ) : (
+                            <button
+                              onClick={() => setSelectedQuiz(quiz)}
+                              className="glow-btn flex items-center gap-1.5 px-4 py-1.5 text-xs"
+                            >
+                              <Play className="h-3 w-3" />
+                              <span>{isInProgress ? 'Resume' : 'Start'}</span>
+                            </button>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+
+            {/* Right Sticky 340px Panel (Progress Donut + Info Card) */}
+            <div className="space-y-4 xl:sticky xl:top-4">
+              <div className="gaming-card flex items-center gap-4 p-5">
+                <svg className="h-[74px] w-[74px] shrink-0 -rotate-90" viewBox="0 0 74 74">
+                  <circle
+                    cx="37"
+                    cy="37"
+                    r="30"
+                    fill="none"
+                    stroke="rgba(20,20,20,0.09)"
+                    strokeWidth="7"
+                  />
+                  <circle
+                    cx="37"
+                    cy="37"
+                    r="30"
+                    fill="none"
+                    stroke="#141414"
+                    strokeWidth="7"
+                    strokeLinecap="round"
+                    strokeDasharray="188.5"
+                    strokeDashoffset={dashOffset}
+                  />
+                  <text
+                    x="37"
+                    y="41"
+                    textAnchor="middle"
+                    className="rotate-90 origin-center fill-[#141414] text-sm font-bold"
+                  >
+                    {completedCount}/{quizzes.length}
+                  </text>
+                </svg>
+                <div>
+                  <h3 className="text-[17px] font-semibold text-[#141414]">Progress</h3>
+                  <p className="text-xs text-[#5c5c5c]">
+                    {availableCount} assessments left, {completedCount} completed
+                  </p>
+                </div>
+              </div>
+
+              <div className="clozly-sky rounded-[22px] p-5">
+                <div className="text-[11px] font-bold uppercase tracking-wider opacity-75">
+                  Assessment Rules
+                </div>
+                <h3 className="mt-1 text-[17px] font-semibold">One Attempt Per Quiz</h3>
+                <p className="mt-1.5 text-xs leading-relaxed opacity-85">
+                  Your answers save automatically as you work. Refreshing the browser restores your
+                  exact progress.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
       </main>
 
       {selectedQuiz && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
-          <div className="gaming-card w-full max-w-lg rounded-3xl p-6">
-            <h3 className="text-xl font-bold text-slate-900">{selectedQuiz.title}</h3>
-            <p className="mt-2 text-sm text-slate-600">{selectedQuiz.description}</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+          <div className="gaming-card w-full max-w-lg p-6">
+            <h3 className="text-xl font-semibold text-[#141414]">{selectedQuiz.title}</h3>
+            <p className="mt-2 text-sm text-[#5c5c5c]">{selectedQuiz.description}</p>
 
-            <div className="mt-5 space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
+            <div className="mt-5 space-y-2 rounded-2xl bg-[#f1f1f1] p-4 text-xs text-[#333333]">
               <p>• Duration: {selectedQuiz.duration_minutes} minutes</p>
               <p>• Total Questions: {selectedQuiz.question_count}</p>
               <p>• Your answers are saved automatically as you progress.</p>
@@ -647,14 +686,14 @@ export function StudentAccessPage() {
             <div className="mt-6 flex justify-end gap-3">
               <button
                 onClick={() => setSelectedQuiz(null)}
-                className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                className="rounded-full border border-[#141414]/15 bg-white px-5 py-2 text-sm font-medium text-[#141414] hover:bg-[#f1f1f1]"
               >
                 Cancel
               </button>
               <button
                 onClick={() => handleStartQuiz(selectedQuiz.id)}
                 disabled={loading}
-                className="glow-btn rounded-xl px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+                className="glow-btn px-5 py-2 text-sm disabled:opacity-50"
               >
                 {loading ? 'Starting...' : 'Begin Assessment'}
               </button>

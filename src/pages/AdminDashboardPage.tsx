@@ -496,28 +496,18 @@ export function AdminDashboardPage() {
     ? filteredResults.findIndex((r) => r.id === reviewDetail.result.id)
     : -1;
 
-  return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900">
-      {/* Persistent SaaS Left Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-slate-200 bg-white lg:flex">
-        <div>
-          <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white">
-              <BookOpen className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="text-sm font-extrabold tracking-tight text-slate-900">
-                DevQuest<span className="text-indigo-600">.arena</span>
-              </div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Instructor Console
-              </div>
-            </div>
-          </div>
+  const avgPct = stats ? Math.round(stats.averageScore) : 0;
+  const avgDashOffset = 188.5 - (188.5 * avgPct) / 100;
 
-          <nav className="space-y-1 p-3">
-            <div className="px-3 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
-              Menu
+  return (
+    <div className="min-h-screen bg-[#e7e7e7] text-[#141414] lg:flex lg:h-screen lg:gap-3.5 lg:p-3">
+      {/* Clozly Left Floating Dark Frame (.side = .rail + .work) */}
+      <aside className="clozly-frame hidden shrink-0 p-3 lg:flex lg:gap-3">
+        {/* Icon Rail */}
+        <div className="flex w-[54px] flex-col items-center justify-between border-r border-white/10 pr-2.5">
+          <div className="flex flex-col items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#dff164] text-[#141414]">
+              <BookOpen className="h-5 w-5" />
             </div>
             {[
               { id: 'overview', label: 'Overview', icon: BarChart3 },
@@ -531,44 +521,100 @@ export function AdminDashboardPage() {
                 <button
                   key={item.id}
                   onClick={() => setTab(item.id as any)}
-                  className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
+                  title={item.label}
+                  className={`flex h-11 w-11 items-center justify-center rounded-full transition ${
                     active
-                      ? 'bg-slate-900 text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                      ? 'bg-[#dff164] text-[#141414]'
+                      : 'bg-[#222223] text-[#f3f3f1] hover:bg-[#2d2d2e]'
                   }`}
                 >
-                  <Icon className={`h-4 w-4 ${active ? 'text-indigo-400' : 'text-slate-400'}`} />
-                  <span>{item.label}</span>
+                  <Icon className="h-4 w-4" />
                 </button>
               );
             })}
-          </nav>
-        </div>
+          </div>
 
-        <div className="border-t border-slate-100 p-4">
           <button
             onClick={handleLogout}
-            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
+            title="Sign Out"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-[#a6a6a2] hover:bg-[#222223] hover:text-white"
           >
-            Sign Out
+            <ChevronLeft className="h-4 w-4" />
           </button>
+        </div>
+
+        {/* Worklist Drawer */}
+        <div className="flex w-[270px] flex-col gap-3 overflow-y-auto pr-1">
+          {stats && (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => setTab('quizzes')}
+                className="min-h-[78px] rounded-[20px] bg-[#2d2d2e] p-3 text-left"
+              >
+                <div className="text-[11px] text-[#dff164]">Quizzes</div>
+                <div className="mt-1 text-xl font-bold text-[#f3f3f1]">{stats.totalQuizzes}</div>
+              </button>
+              <button
+                onClick={() => setTab('students')}
+                className="min-h-[78px] rounded-[20px] bg-[#222223] p-3 text-left"
+              >
+                <div className="text-[11px] text-[#93d3e6]">Students</div>
+                <div className="mt-1 text-xl font-bold text-[#f3f3f1]">{stats.totalStudents}</div>
+              </button>
+              <button
+                onClick={() => setTab('results')}
+                className="min-h-[78px] rounded-[20px] bg-[#222223] p-3 text-left"
+              >
+                <div className="text-[11px] text-[#f3c95e]">Pending</div>
+                <div className="mt-1 text-xl font-bold text-[#f3f3f1]">{stats.pendingReviews}</div>
+              </button>
+              <div className="min-h-[78px] rounded-[20px] bg-[#222223] p-3 text-left">
+                <div className="text-[11px] text-[#a6a6a2]">Avg Score</div>
+                <div className="mt-1 text-xl font-bold text-[#f3f3f1]">{stats.averageScore}%</div>
+              </div>
+            </div>
+          )}
+
+          <div className="px-1 pt-1 text-[11px] font-bold uppercase tracking-wider text-[#a6a6a2]">
+            Recent Submissions
+          </div>
+          <div className="space-y-2">
+            {recentSubmissions.slice(0, 5).map((s, idx) => (
+              <button
+                key={s.id}
+                onClick={() => (s.status === 'submitted' ? openReviewModal(s.id) : setTab('students'))}
+                className={`w-full rounded-[22px] p-3.5 text-left transition ${
+                  idx === 0
+                    ? 'bg-[#dff164] text-[#141414]'
+                    : 'bg-[#222223] text-[#f3f3f1] hover:bg-[#2d2d2e]'
+                }`}
+              >
+                <div className="truncate text-sm font-semibold">{s.student_name}</div>
+                <div className="mt-0.5 truncate text-[11px] opacity-75">
+                  {s.quizzes?.title} · {s.status}
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
       </aside>
 
-      {/* Main Workspace */}
-      <div className="flex flex-1 flex-col min-w-0">
-        {/* Top Bar (Mobile Nav + Title) */}
-        <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white/90 px-6 py-3.5 backdrop-blur-xl">
+      {/* Main Scrollable Workspace */}
+      <div className="flex flex-1 flex-col min-w-0 overflow-y-auto px-4 py-5 lg:px-6 lg:py-4">
+        <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-lg font-bold text-slate-900 sm:text-xl">
+            <h1 className="text-3xl font-semibold tracking-tight text-[#141414]">
               {tab === 'overview'
-                ? 'Dashboard Overview'
+                ? 'Overview'
                 : tab === 'quizzes'
-                  ? 'Quiz Management'
+                  ? 'Quizzes'
                   : tab === 'results'
-                    ? 'Student Responses & Grading'
-                    : 'Students & Attempts'}
+                    ? 'Responses & Review'
+                    : 'Students'}
             </h1>
+            <p className="mt-0.5 text-sm text-[#5c5c5c]">
+              Manage assessments, inspect every student response, and grade practical code.
+            </p>
           </div>
 
           <div className="flex items-center gap-2 lg:hidden">
@@ -581,8 +627,8 @@ export function AdminDashboardPage() {
               <button
                 key={item.id}
                 onClick={() => setTab(item.id as any)}
-                className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
-                  tab === item.id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'
+                className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
+                  tab === item.id ? 'bg-[#141414] text-[#f6f6f3]' : 'bg-[#fafafa] text-[#5c5c5c]'
                 }`}
               >
                 {item.label}
@@ -590,7 +636,7 @@ export function AdminDashboardPage() {
             ))}
           </div>
 
-          <div className="hidden lg:flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <button
               onClick={() => {
                 setQuizForm({
@@ -609,7 +655,7 @@ export function AdminDashboardPage() {
                 });
                 setShowQuizModal(true);
               }}
-              className="glow-btn flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-white"
+              className="glow-btn flex h-[42px] items-center gap-1.5 px-5 text-xs"
             >
               <Plus className="h-3.5 w-3.5" />
               New Quiz
@@ -617,7 +663,7 @@ export function AdminDashboardPage() {
           </div>
         </header>
 
-        <main className="flex-1 p-6 space-y-6">
+        <main className="flex-1 space-y-6">
 
         {actionError && (
           <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
@@ -697,48 +743,58 @@ export function AdminDashboardPage() {
 
             {/* Right 4 cols: Platform Stats Ring */}
             <div className="xl:col-span-4">
-              <div className="gaming-card rounded-3xl p-6 space-y-6">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-base font-bold text-slate-900">Assessment Stats</h2>
-                  <span className="text-xs font-semibold text-indigo-600">Overview</span>
+              <div className="gaming-card flex items-center gap-4 p-5">
+                <svg className="h-[74px] w-[74px] shrink-0 -rotate-90" viewBox="0 0 74 74">
+                  <circle
+                    cx="37"
+                    cy="37"
+                    r="30"
+                    fill="none"
+                    stroke="rgba(20,20,20,0.09)"
+                    strokeWidth="7"
+                  />
+                  <circle
+                    cx="37"
+                    cy="37"
+                    r="30"
+                    fill="none"
+                    stroke="#141414"
+                    strokeWidth="7"
+                    strokeLinecap="round"
+                    strokeDasharray="188.5"
+                    strokeDashoffset={avgDashOffset}
+                  />
+                  <text
+                    x="37"
+                    y="41"
+                    textAnchor="middle"
+                    className="rotate-90 origin-center fill-[#141414] text-sm font-bold"
+                  >
+                    {avgPct}%
+                  </text>
+                </svg>
+                <div>
+                  <h3 className="text-[17px] font-semibold text-[#141414]">Average Score</h3>
+                  <p className="text-xs text-[#5c5c5c]">
+                    {stats.completedAttempts} completed · {stats.pendingReviews} pending review
+                  </p>
                 </div>
+              </div>
 
-                <div className="relative mx-auto flex h-44 w-44 items-center justify-center">
-                  <div className="absolute inset-2 rounded-full border-[10px] border-indigo-100" />
-                  <div className="absolute inset-4 rounded-full border-[10px] border-emerald-400/35 rotate-45" />
-                  <div className="flex h-32 w-32 flex-col items-center justify-center rounded-full border border-slate-200 bg-white shadow-sm">
-                    <span className="text-[11px] font-medium text-slate-400">Avg Score</span>
-                    <span className="text-3xl font-extrabold text-slate-900">
-                      {stats.averageScore}%
-                    </span>
-                  </div>
+              <div className="clozly-lime rounded-[22px] p-5">
+                <div className="text-[11px] font-bold uppercase tracking-wider opacity-75">
+                  Quick Action
                 </div>
-
-                <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="flex flex-col items-center">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
-                      <BookOpen className="h-4 w-4" />
-                    </div>
-                    <div className="mt-2 text-sm font-bold text-slate-900">{stats.totalQuizzes}</div>
-                    <div className="text-[11px] text-slate-500">Quizzes</div>
-                  </div>
-                  <div className="flex flex-col items-center">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                      <CheckCircle2 className="h-4 w-4" />
-                    </div>
-                    <div className="mt-2 text-sm font-bold text-slate-900">
-                      {stats.completedAttempts}
-                    </div>
-                    <div className="text-[11px] text-slate-500">Submitted</div>
-                  </div>
-                  <div className="flex flex-col items-center">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-50 text-amber-600">
-                      <Users className="h-4 w-4" />
-                    </div>
-                    <div className="mt-2 text-sm font-bold text-slate-900">{stats.pendingReviews}</div>
-                    <div className="text-[11px] text-slate-500">Pending</div>
-                  </div>
-                </div>
+                <h3 className="mt-1 text-[17px] font-semibold">Review Responses</h3>
+                <p className="mt-1 text-xs opacity-85">
+                  Inspect MCQ selections and live code previews for every student submission.
+                </p>
+                <button
+                  onClick={() => setTab('results')}
+                  className="glow-btn mt-4 px-4 py-2 text-xs"
+                >
+                  Open Responses →
+                </button>
               </div>
             </div>
           </div>
