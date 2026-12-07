@@ -1,10 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import verifyAccess from '../_handlers/student/verify-access.js';
-import availableQuizzes from '../_handlers/student/available-quizzes.js';
-import startSession from '../_handlers/student/start-session.js';
-import session from '../_handlers/student/session.js';
-import saveAnswer from '../_handlers/student/save-answer.js';
-import submitQuiz from '../_handlers/student/submit-quiz.js';
+import verifyAccess from './_handlers/student/verify-access.js';
+import availableQuizzes from './_handlers/student/available-quizzes.js';
+import startSession from './_handlers/student/start-session.js';
+import session from './_handlers/student/session.js';
+import saveAnswer from './_handlers/student/save-answer.js';
+import submitQuiz from './_handlers/student/submit-quiz.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const pathname = new URL(req.url || '', 'http://localhost').pathname;

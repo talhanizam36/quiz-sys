@@ -1,14 +1,14 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import dashboard from '../_handlers/admin/dashboard.js';
-import quizzes from '../_handlers/admin/quizzes.js';
-import quizById from '../_handlers/admin/quizzes/[id].js';
-import questions from '../_handlers/admin/questions.js';
-import importQuestions from '../_handlers/admin/questions/import.js';
-import students from '../_handlers/admin/students.js';
-import results from '../_handlers/admin/results.js';
-import resultById from '../_handlers/admin/results/[id].js';
-import reviewResult from '../_handlers/admin/results/[id]/review.js';
-import exportResults from '../_handlers/admin/export.js';
+import dashboard from './_handlers/admin/dashboard.js';
+import quizzes from './_handlers/admin/quizzes.js';
+import quizById from './_handlers/admin/quizzes/[id].js';
+import questions from './_handlers/admin/questions.js';
+import importQuestions from './_handlers/admin/questions/import.js';
+import students from './_handlers/admin/students.js';
+import results from './_handlers/admin/results.js';
+import resultById from './_handlers/admin/results/[id].js';
+import reviewResult from './_handlers/admin/results/[id]/review.js';
+import exportResults from './_handlers/admin/export.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const pathname = new URL(req.url || '', 'http://localhost').pathname;

@@ -45,6 +45,16 @@ export function AdminDashboardPage() {
   const [sessions, setSessions] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [quizFilter, setQuizFilter] = useState<string>('all');
+  const [savingQuiz, setSavingQuiz] = useState(false);
+  const [actionError, setActionError] = useState('');
+
+  function toLocalInputValue(iso: string | null) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
 
   const [showQuizModal, setShowQuizModal] = useState(false);
   const [quizForm, setQuizForm] = useState({
@@ -146,45 +156,62 @@ export function AdminDashboardPage() {
 
   async function handleSaveQuiz(e: React.FormEvent) {
     e.preventDefault();
-    const isEdit = Boolean(quizForm.id);
-    const url = isEdit ? `/api/admin/quizzes/${quizForm.id}` : '/api/admin/quizzes';
-    const method = isEdit ? 'PUT' : 'POST';
-    const payload = {
-      title: quizForm.title,
-      description: quizForm.description,
-      category: quizForm.category,
-      difficulty: quizForm.difficulty,
-      duration_minutes: Number(quizForm.duration_minutes),
-      passing_percentage: Number(quizForm.passing_percentage),
-      status: quizForm.status,
-      start_at: quizForm.start_at ? new Date(quizForm.start_at).toISOString() : null,
-      end_at: quizForm.end_at ? new Date(quizForm.end_at).toISOString() : null,
-      randomize_questions: quizForm.randomize_questions,
-      randomize_options: quizForm.randomize_options,
-    };
+    if (savingQuiz) return;
+    setSavingQuiz(true);
+    setActionError('');
+    try {
+      const isEdit = Boolean(quizForm.id);
+      const url = isEdit ? `/api/admin/quizzes/${quizForm.id}` : '/api/admin/quizzes';
+      const method = isEdit ? 'PUT' : 'POST';
+      const payload = {
+        title: quizForm.title,
+        description: quizForm.description,
+        category: quizForm.category,
+        difficulty: quizForm.difficulty,
+        duration_minutes: Number(quizForm.duration_minutes),
+        passing_percentage: Number(quizForm.passing_percentage),
+        status: quizForm.status,
+        start_at: quizForm.start_at ? new Date(quizForm.start_at).toISOString() : null,
+        end_at: quizForm.end_at ? new Date(quizForm.end_at).toISOString() : null,
+        randomize_questions: quizForm.randomize_questions,
+        randomize_options: quizForm.randomize_options,
+      };
 
-    const res = await fetch(url, {
-      method,
-      headers: authHeaders(),
-      body: JSON.stringify(payload),
-    });
-    if (res.ok) {
-      setShowQuizModal(false);
-      loadAll(token);
+      const res = await fetch(url, {
+        method,
+        headers: authHeaders(),
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        setShowQuizModal(false);
+        await loadAll(token);
+      } else {
+        const d = await res.json().catch(() => ({}));
+        setActionError(d.error || 'Failed to save quiz');
+      }
+    } finally {
+      setSavingQuiz(false);
     }
   }
 
   async function handleTogglePublish(q: AdminQuiz) {
+    setActionError('');
     const nextStatus: QuizStatus = q.status === 'published' ? 'draft' : 'published';
     const res = await fetch(`/api/admin/quizzes/${q.id}`, {
       method: 'PUT',
       headers: authHeaders(),
       body: JSON.stringify({ status: nextStatus }),
     });
-    if (res.ok) loadAll(token);
+    if (res.ok) {
+      loadAll(token);
+    } else {
+      const d = await res.json().catch(() => ({}));
+      setActionError(d.error || 'Failed to update quiz status');
+    }
   }
 
   async function handleDuplicateQuiz(id: string) {
+    setActionError('');
     const res = await fetch('/api/admin/quizzes', {
       method: 'POST',
       headers: authHeaders(),
@@ -195,11 +222,17 @@ export function AdminDashboardPage() {
 
   async function handleDeleteQuiz(id: string) {
     if (!confirm('Delete this quiz and all its questions?')) return;
+    setActionError('');
     const res = await fetch(`/api/admin/quizzes/${id}`, {
       method: 'DELETE',
       headers: authHeaders(),
     });
-    if (res.ok) loadAll(token);
+    if (res.ok) {
+      loadAll(token);
+    } else {
+      const d = await res.json().catch(() => ({}));
+      setActionError(d.error || 'Failed to delete quiz');
+    }
   }
 
   async function openQuestionBuilder(quiz: AdminQuiz) {
@@ -505,6 +538,12 @@ export function AdminDashboardPage() {
           </div>
         </div>
 
+        {actionError && (
+          <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            {actionError}
+          </div>
+        )}
+
         {tab === 'overview' && stats && (
           <div className="space-y-8">
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
@@ -628,6 +667,13 @@ export function AdminDashboardPage() {
                     <p className="mt-3 text-xs font-medium text-slate-600">
                       {q.duration_minutes} mins • {q.difficulty} • Pass {q.passing_percentage}%
                     </p>
+                    {(q.start_at || q.end_at) && (
+                      <p className="mt-1.5 text-[11px] text-indigo-600 font-medium">
+                        {q.start_at ? `Start: ${new Date(q.start_at).toLocaleString()}` : ''}
+                        {q.start_at && q.end_at ? ' • ' : ''}
+                        {q.end_at ? `End: ${new Date(q.end_at).toLocaleString()}` : ''}
+                      </p>
+                    )}
                   </div>
 
                   <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
@@ -648,8 +694,8 @@ export function AdminDashboardPage() {
                           duration_minutes: q.duration_minutes,
                           passing_percentage: q.passing_percentage,
                           status: q.status,
-                          start_at: q.start_at ? q.start_at.slice(0, 16) : '',
-                          end_at: q.end_at ? q.end_at.slice(0, 16) : '',
+                          start_at: toLocalInputValue(q.start_at),
+                          end_at: toLocalInputValue(q.end_at),
                           randomize_questions: q.randomize_questions,
                           randomize_options: q.randomize_options,
                         });
@@ -997,8 +1043,12 @@ export function AdminDashboardPage() {
               >
                 Cancel
               </button>
-              <button type="submit" className="glow-btn rounded-xl px-5 py-2 text-sm font-semibold text-white">
-                Save Quiz
+              <button
+                type="submit"
+                disabled={savingQuiz}
+                className="glow-btn rounded-xl px-5 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {savingQuiz ? 'Saving...' : 'Save Quiz'}
               </button>
             </div>
           </form>
