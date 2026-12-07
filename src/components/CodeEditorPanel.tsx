@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import CodeMirror from '@uiw/react-codemirror';
+import { EditorView } from '@codemirror/view';
 import { html } from '@codemirror/lang-html';
 import { css } from '@codemirror/lang-css';
 import { javascript } from '@codemirror/lang-javascript';
@@ -23,11 +24,12 @@ export function CodeEditorPanel({
   readOnly = false,
 }: CodeEditorPanelProps) {
   const extensions = useMemo(() => {
-    if (language === 'css') return [css()];
+    const wrap = EditorView.lineWrapping;
+    if (language === 'css') return [css(), wrap];
     if (language === 'javascript' || language === 'jsx' || language === 'react') {
-      return [javascript({ jsx: true })];
+      return [javascript({ jsx: true }), wrap];
     }
-    return [html()];
+    return [html(), wrap];
   }, [language]);
 
   const formattedCode = useMemo(() => {

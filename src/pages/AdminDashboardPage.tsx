@@ -1883,7 +1883,7 @@ export function AdminDashboardPage() {
                             {ans.execution_result.ai_feedback}
                           </div>
                         )}
-                        <pre className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-900 p-3 text-xs text-slate-100">
+                        <pre className="whitespace-pre-wrap break-words rounded-lg border border-slate-200 bg-slate-900 p-3 text-xs text-slate-100">
                           <code>{ans?.submitted_code || '// No code submitted'}</code>
                         </pre>
                         {ans?.submitted_code && (
