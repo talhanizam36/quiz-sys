@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
-import { supabaseAdmin } from '../_lib/supabaseAdmin.js';
-import { STUDENT_COOKIE_NAME, hashToken, parseCookies } from '../_lib/security.js';
+import { supabaseAdmin } from '../../_lib/supabaseAdmin.js';
+import { STUDENT_COOKIE_NAME, hashToken, parseCookies } from '../../_lib/security.js';
 
 const schema = z.object({
   questionId: z.string().uuid(),

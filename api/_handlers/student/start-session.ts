@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
-import { supabaseAdmin } from '../_lib/supabaseAdmin.js';
+import { supabaseAdmin } from '../../_lib/supabaseAdmin.js';
 import {
   ACCESS_COOKIE_NAME,
   STUDENT_COOKIE_NAME,
@@ -9,7 +9,7 @@ import {
   normalizeEmail,
   parseCookies,
   setCookie,
-} from '../_lib/security.js';
+} from '../../_lib/security.js';
 
 const schema = z.object({
   quizId: z.string().uuid(),

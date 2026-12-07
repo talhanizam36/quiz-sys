@@ -7,7 +7,7 @@ import {
   hashToken,
   setCookie,
   verifyScryptPassword,
-} from '../_lib/security.js';
+} from '../../_lib/security.js';
 
 const schema = z.object({
   password: z.string().min(1, 'Password is required'),

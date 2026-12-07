@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
-import { requireAdmin } from '../../../_lib/adminAuth.js';
-import { supabaseAdmin } from '../../../_lib/supabaseAdmin.js';
+import { requireAdmin } from '../../../../_lib/adminAuth.js';
+import { supabaseAdmin } from '../../../../_lib/supabaseAdmin.js';
 
 const reviewSchema = z.object({
   adjustments: z.array(

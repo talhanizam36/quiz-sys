@@ -1,11 +1,11 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { supabaseAdmin } from '../_lib/supabaseAdmin.js';
+import { supabaseAdmin } from '../../_lib/supabaseAdmin.js';
 import {
   STUDENT_COOKIE_NAME,
   clearCookie,
   hashToken,
   parseCookies,
-} from '../_lib/security.js';
+} from '../../_lib/security.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
