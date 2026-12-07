@@ -1599,13 +1599,22 @@ export function AdminDashboardPage() {
                   </div>
                 </div>
               ) : (
-                <textarea
-                  value={qForm.starter_code}
-                  onChange={(e) => setQForm({ ...qForm, starter_code: e.target.value })}
-                  placeholder="Starter Code"
-                  rows={3}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900"
-                />
+                <div className="space-y-3">
+                  <textarea
+                    value={qForm.starter_code}
+                    onChange={(e) => setQForm({ ...qForm, starter_code: e.target.value })}
+                    placeholder="Starter Code"
+                    rows={3}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900"
+                  />
+                  <textarea
+                    value={qForm.explanation}
+                    onChange={(e) => setQForm({ ...qForm, explanation: e.target.value })}
+                    placeholder="AI Grading Hints / Rubric (e.g. Must use <section>, <h1>, <p>, and <a href='contact.html'>)"
+                    rows={2}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                  />
+                </div>
               )}
               <button type="submit" className="glow-btn rounded-lg px-4 py-2 text-xs font-semibold text-white">
                 {editingQuestionId ? 'Update Question' : 'Add Question'}
