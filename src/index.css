@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg-primary: #07090f;
-  --color-bg-secondary: #0e131f;
-  --color-bg-card: #131928;
-  --color-bg-elevated: #1a2236;
+  --color-bg-primary: #090a0f;
+  --color-bg-secondary: #11131a;
+  --color-bg-card: #151821;
+  --color-bg-elevated: #1c202c;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-display: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
@@ -12,11 +12,10 @@
 
 @layer base {
   body {
-    background-color: #07090f;
+    background-color: #090a0f;
     background-image:
-      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(124, 58, 237, 0.18), transparent),
-      radial-gradient(ellipse 60% 40% at 90% 10%, rgba(6, 182, 212, 0.12), transparent);
-    color: #f1f5f9;
+      radial-gradient(ellipse 70% 45% at 50% -15%, rgba(16, 185, 129, 0.12), transparent);
+    color: #f4f4f5;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
@@ -31,47 +30,43 @@
     height: 7px;
   }
   ::-webkit-scrollbar-track {
-    background: #07090f;
+    background: #090a0f;
   }
   ::-webkit-scrollbar-thumb {
-    background: #252f47;
+    background: #272a36;
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #3b4b70;
+    background: #3a3f52;
   }
 }
 
 .gaming-card {
   position: relative;
-  background: linear-gradient(160deg, rgba(24, 31, 49, 0.92) 0%, rgba(13, 18, 30, 0.96) 100%);
+  background: #11131a;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow:
-    0 20px 40px -15px rgba(0, 0, 0, 0.7),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(16px);
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.75);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .gaming-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(139, 92, 246, 0.45);
-  box-shadow:
-    0 24px 48px -15px rgba(124, 58, 237, 0.28),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
+  border-color: rgba(16, 185, 129, 0.4);
+  box-shadow: 0 18px 38px -14px rgba(16, 185, 129, 0.16);
 }
 
 .glow-btn {
-  background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 50%, #06b6d4 100%);
-  background-size: 200% auto;
-  transition: background-position 0.35s ease, transform 0.15s ease, box-shadow 0.25s ease;
-  box-shadow: 0 6px 24px -4px rgba(124, 58, 237, 0.55);
+  background: #10b981;
+  color: #04130d;
+  font-weight: 700;
+  transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+  box-shadow: 0 4px 18px -4px rgba(16, 185, 129, 0.45);
 }
 
 .glow-btn:hover:not(:disabled) {
-  background-position: right center;
+  background: #34d399;
   transform: translateY(-1px);
-  box-shadow: 0 10px 30px -4px rgba(6, 182, 212, 0.6);
+  box-shadow: 0 8px 24px -4px rgba(52, 211, 153, 0.5);
 }
 
 .glow-btn:active:not(:disabled) {
