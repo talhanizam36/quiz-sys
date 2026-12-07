@@ -11,12 +11,9 @@ import reviewResult from '../_handlers/admin/results/[id]/review.js';
 import exportResults from '../_handlers/admin/export.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  const routeParam = req.query.route;
-  const segments = Array.isArray(routeParam)
-    ? routeParam
-    : typeof routeParam === 'string'
-      ? routeParam.split('/').filter(Boolean)
-      : [];
+  const pathname = new URL(req.url || '', 'http://localhost').pathname;
+  const path = pathname.replace(/^\/api\/admin\/?/, '').replace(/\/+$/, '');
+  const segments = path ? path.split('/') : [];
 
   if (segments[0] === 'dashboard' && segments.length === 1) return dashboard(req, res);
   if (segments[0] === 'quizzes' && segments.length === 1) return quizzes(req, res);

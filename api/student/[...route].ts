@@ -7,13 +7,8 @@ import saveAnswer from '../_handlers/student/save-answer.js';
 import submitQuiz from '../_handlers/student/submit-quiz.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  const routeParam = req.query.route;
-  const segments = Array.isArray(routeParam)
-    ? routeParam
-    : typeof routeParam === 'string'
-      ? routeParam.split('/').filter(Boolean)
-      : [];
-  const path = segments.join('/');
+  const pathname = new URL(req.url || '', 'http://localhost').pathname;
+  const path = pathname.replace(/^\/api\/student\/?/, '').replace(/\/+$/, '');
 
   switch (path) {
     case 'verify-access':
