@@ -732,7 +732,7 @@ export function AdminDashboardPage() {
                   <h2 className="text-lg font-bold text-slate-900">Recent Submissions</h2>
                   <button
                     onClick={() => setTab('results')}
-                    className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                    className="text-xs font-semibold text-[#141414] hover:text-[#141414]"
                   >
                     View All Responses →
                   </button>
@@ -755,7 +755,7 @@ export function AdminDashboardPage() {
                           <td className="py-3 text-slate-500">{s.normalized_email}</td>
                           <td className="py-3 text-slate-700">{s.quizzes?.title}</td>
                           <td className="py-3">
-                            <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+                            <span className="rounded-full bg-[#dff164] px-2.5 py-0.5 text-xs font-semibold text-[#141414]">
                               {s.status}
                             </span>
                           </td>
@@ -763,7 +763,7 @@ export function AdminDashboardPage() {
                             {s.status === 'submitted' && (
                               <button
                                 onClick={() => openReviewModal(s.id)}
-                                className="rounded-lg bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                                className="rounded-full bg-[#141414] px-3.5 py-1 text-xs font-semibold text-[#f6f6f3] hover:bg-[#2b2b2b]"
                               >
                                 View Answers
                               </button>
@@ -869,7 +869,7 @@ export function AdminDashboardPage() {
                 <div key={q.id} className="gaming-card flex flex-col justify-between rounded-2xl p-6">
                   <div>
                     <div className="flex items-center justify-between">
-                      <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">
+                      <span className="rounded-lg bg-[#f1f1f1] px-3 py-1 text-xs font-semibold text-[#141414] rounded-full">
                         {q.category}
                       </span>
                       <button
@@ -892,7 +892,7 @@ export function AdminDashboardPage() {
                       {q.difficulty} • Pass {q.passing_percentage}%
                     </p>
                     {(q.start_at || q.end_at) && (
-                      <p className="mt-1.5 text-[11px] text-indigo-600 font-medium">
+                      <p className="mt-1.5 text-[11px] text-[#141414] font-medium">
                         {q.start_at ? `Start: ${new Date(q.start_at).toLocaleString()}` : ''}
                         {q.start_at && q.end_at ? ' • ' : ''}
                         {q.end_at ? `End: ${new Date(q.end_at).toLocaleString()}` : ''}
@@ -903,7 +903,7 @@ export function AdminDashboardPage() {
                   <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
                     <button
                       onClick={() => openQuestionBuilder(q)}
-                      className="flex-1 rounded-lg bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                      className="flex-1 rounded-full bg-[#141414] px-4 py-2 text-xs font-semibold text-[#f6f6f3] hover:bg-[#2b2b2b]"
                     >
                       Questions & Import
                     </button>
@@ -925,21 +925,21 @@ export function AdminDashboardPage() {
                         });
                         setShowQuizModal(true);
                       }}
-                      className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      className="rounded-full border border-[#141414]/15 px-3.5 py-2 text-xs font-semibold text-[#141414] hover:bg-[#f1f1f1]"
                     >
                       Edit
                     </button>
                     <button
                       onClick={() => handleDuplicateQuiz(q.id)}
                       title="Duplicate Quiz"
-                      className="rounded-lg border border-slate-200 px-2.5 py-2 text-xs text-slate-600 hover:bg-slate-50"
+                      className="rounded-full border border-[#141414]/15 px-2.5 py-2 text-xs text-[#141414] hover:bg-[#f1f1f1]"
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => handleDeleteQuiz(q.id)}
                       title="Delete Quiz"
-                      className="rounded-lg border border-rose-200 px-2.5 py-2 text-xs text-rose-600 hover:bg-rose-50"
+                      className="rounded-full border border-[#a8372b]/25 px-2.5 py-2 text-xs text-[#a8372b] hover:bg-[#a8372b]/10"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -983,7 +983,7 @@ export function AdminDashboardPage() {
                   onClick={() => handleExport('csv')}
                   className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
                 >
-                  <Download className="h-4 w-4 text-indigo-600" />
+                  <Download className="h-4 w-4 text-[#141414]" />
                   Export CSV
                 </button>
                 <button
@@ -1015,7 +1015,7 @@ export function AdminDashboardPage() {
                           <div className="truncate text-xs text-slate-500">{r.quiz_sessions?.normalized_email}</div>
                         </td>
                         <td className="py-3.5 max-w-[180px] truncate text-slate-700">{r.quiz_sessions?.quizzes?.title}</td>
-                        <td className="py-3.5 whitespace-nowrap font-mono font-semibold text-indigo-700">
+                        <td className="py-3.5 whitespace-nowrap font-mono font-semibold text-[#141414]">
                           {r.obtained_marks} / {r.total_marks} ({r.percentage}%)
                         </td>
                         <td className="py-3.5 whitespace-nowrap">
@@ -1032,7 +1032,7 @@ export function AdminDashboardPage() {
                       <td className="py-3.5 text-right">
                         <button
                           onClick={() => openReviewModal(r.id)}
-                          className="rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                          className="rounded-full bg-[#141414] px-3.5 py-1.5 text-xs font-semibold text-[#f6f6f3] hover:bg-[#2b2b2b]"
                         >
                           View & Grade
                         </button>
@@ -1116,7 +1116,7 @@ export function AdminDashboardPage() {
                         {s.status === 'submitted' ? (
                           <button
                             onClick={() => openReviewModal(s.id)}
-                            className="rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                            className="rounded-full bg-[#141414] px-3.5 py-1.5 text-xs font-semibold text-[#f6f6f3] hover:bg-[#2b2b2b]"
                           >
                             View Answers
                           </button>
@@ -1315,10 +1315,10 @@ export function AdminDashboardPage() {
                     onClick={downloadSampleCsv}
                     className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
                   >
-                    <Download className="h-3.5 w-3.5 text-indigo-600" />
+                    <Download className="h-3.5 w-3.5 text-[#141414]" />
                     Sample CSV
                   </button>
-                  <label className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">
+                  <label className="flex cursor-pointer items-center gap-1.5 rounded-full bg-[#141414] px-3.5 py-1.5 text-xs font-semibold text-[#f6f6f3] hover:bg-[#2b2b2b]">
                     <Upload className="h-3.5 w-3.5" />
                     Upload File
                     <input
@@ -1425,7 +1425,7 @@ export function AdminDashboardPage() {
                             : 'Option 1',
                         })
                       }
-                      className="text-xs font-semibold text-indigo-600 hover:text-indigo-800"
+                      className="text-xs font-semibold text-[#141414] hover:text-indigo-800"
                     >
                       + Add Option
                     </button>
@@ -1518,7 +1518,7 @@ export function AdminDashboardPage() {
                   className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3"
                 >
                   <div>
-                    <span className="mr-2 text-xs font-bold text-indigo-600">#{idx + 1}</span>
+                    <span className="mr-2 text-xs font-bold text-[#141414]">#{idx + 1}</span>
                     <span className="text-sm font-medium text-slate-900">{q.title}</span>
                     <span className="ml-2 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
                       {q.question_type === 'mcq_single'
@@ -1534,7 +1534,7 @@ export function AdminDashboardPage() {
                   <div className="flex items-center gap-3">
                     <button
                       onClick={() => startEditQuestion(q)}
-                      className="text-indigo-600 hover:text-indigo-800"
+                      className="text-[#141414] hover:text-indigo-800"
                       title="Edit Question"
                     >
                       <Edit3 className="h-4 w-4" />
@@ -1575,7 +1575,7 @@ export function AdminDashboardPage() {
                 <p className="text-xs text-slate-500">
                   {reviewDetail.result.quiz_sessions?.normalized_email} •{' '}
                   {reviewDetail.result.quiz_sessions?.quizzes?.title} •{' '}
-                  <span className="font-semibold text-indigo-700">
+                  <span className="font-semibold text-[#141414]">
                     {reviewDetail.result.obtained_marks} / {reviewDetail.result.total_marks} (
                     {reviewDetail.result.percentage}%)
                   </span>
@@ -1628,7 +1628,7 @@ export function AdminDashboardPage() {
                   <div key={q.id} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                     <div className="flex items-center justify-between gap-4">
                       <div>
-                        <span className="mr-2 rounded bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase text-indigo-700">
+                        <span className="mr-2 rounded bg-[#f1f1f1] px-2 py-0.5 text-[10px] font-bold uppercase text-[#141414]">
                           {q.question_type === 'mcq_single'
                             ? 'Single choice'
                             : q.question_type === 'mcq_multi'
