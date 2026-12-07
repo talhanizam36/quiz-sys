@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { requireAdmin } from '../../../../_lib/adminAuth.js';
 import { supabaseAdmin } from '../../../../_lib/supabaseAdmin.js';
+import { gradePracticalWithAi } from '../../../../_lib/aiGrader.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
@@ -13,9 +14,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const id = typeof req.query.id === 'string' ? req.query.id : '';
   if (!id) return res.status(400).json({ error: 'Result ID required' });
 
-  const geminiKey = process.env.GEMINI_API_KEY;
-  if (!geminiKey) {
-    return res.status(400).json({ error: 'GEMINI_API_KEY is not configured on the server.' });
+  if (!process.env.GEMINI_API_KEY && !process.env.GROK_API_KEY) {
+    return res.status(400).json({ error: 'Neither GEMINI_API_KEY nor GROK_API_KEY is configured.' });
   }
 
   const { data: result } = await supabaseAdmin
@@ -41,55 +41,29 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!ans?.submitted_code?.trim()) continue;
 
     const qMarks = Number(q.marks) || 0;
-    try {
-      const prompt = `You are grading a web development student's practical/code answer.
-Question: ${q.title}
-Instructions: ${q.description || ''}
-Expected Criteria/Notes: ${q.explanation || ''}
-Max Marks: ${qMarks}
-Student Code:
-\`\`\`
-${ans.submitted_code.slice(0, 4000)}
-\`\`\`
-Respond ONLY with valid JSON: {"marks": <number between 0 and ${qMarks}>, "feedback": "<short 1-2 sentence review>"}`;
+    const { result: aiGrade, error: aiErr } = await gradePracticalWithAi({
+      title: q.title,
+      description: q.description || '',
+      explanation: q.explanation || '',
+      maxMarks: qMarks,
+      studentCode: ans.submitted_code,
+    });
 
-      const models = ['gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-2.0-flash'];
-      let aiRes: Response | null = null;
-      for (const model of models) {
-        const resp = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { responseMimeType: 'application/json' },
-            }),
-          }
-        );
-        aiRes = resp;
-        if (resp.ok) break;
-      }
-
-      if (aiRes && aiRes.ok) {
-        const aiData = await aiRes.json();
-        const rawText = aiData?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-        const parsed = JSON.parse(rawText);
-        const suggested = Math.min(qMarks, Math.max(0, Number(parsed.marks) || 0));
-        await supabaseAdmin
-          .from('student_answers')
-          .update({
-            marks_awarded: suggested,
-            execution_result: { ai_graded: true, ai_feedback: String(parsed.feedback || '') },
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', ans.id);
-      } else {
-        const errTxt = await aiRes.text().catch(() => '');
-        aiErrors.push(`Gemini ${aiRes.status}: ${errTxt.slice(0, 120)}`);
-      }
-    } catch (e: any) {
-      aiErrors.push(e?.message || 'AI request failed');
+    if (aiGrade) {
+      await supabaseAdmin
+        .from('student_answers')
+        .update({
+          marks_awarded: aiGrade.marks,
+          execution_result: {
+            ai_graded: true,
+            ai_provider: aiGrade.provider,
+            ai_feedback: aiGrade.feedback,
+          },
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', ans.id);
+    } else if (aiErr) {
+      aiErrors.push(aiErr);
     }
   }
 
