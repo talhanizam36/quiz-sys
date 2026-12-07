@@ -74,6 +74,10 @@ export function AdminDashboardPage() {
   });
 
   const [activeQuizForQuestions, setActiveQuizForQuestions] = useState<AdminQuiz | null>(null);
+  const [previewQuizData, setPreviewQuizData] = useState<{
+    quiz: AdminQuiz;
+    questions: AdminQuestion[];
+  } | null>(null);
   const [quizQuestions, setQuizQuestions] = useState<AdminQuestion[]>([]);
   const [editingQuestionId, setEditingQuestionId] = useState<string>('');
   const [qForm, setQForm] = useState({
@@ -252,6 +256,21 @@ export function AdminDashboardPage() {
     } else {
       const d = await res.json().catch(() => ({}));
       setActionError(d.error || 'Failed to void attempt');
+    }
+  }
+
+  async function openQuizPreview(quiz: AdminQuiz) {
+    setLoadingReview(true);
+    try {
+      const res = await fetch(`/api/admin/quizzes/${quiz.id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setPreviewQuizData({ quiz, questions: data.questions || [] });
+      }
+    } finally {
+      setLoadingReview(false);
     }
   }
 
@@ -933,6 +952,13 @@ export function AdminDashboardPage() {
                       Questions & Import
                     </button>
                     <button
+                      onClick={() => openQuizPreview(q)}
+                      title="Preview Quiz"
+                      className="rounded-full border border-[#141414]/15 px-3 py-2 text-xs font-semibold text-[#141414] hover:bg-[#f1f1f1]"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                    </button>
+                    <button
                       onClick={() => {
                         setQuizForm({
                           id: q.id,
@@ -1600,6 +1626,82 @@ export function AdminDashboardPage() {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Quiz Preview Modal */}
+      {previewQuizData && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/40 p-4 backdrop-blur-sm">
+          <div className="gaming-card mx-auto my-8 max-w-3xl rounded-2xl p-6">
+            <div className="mb-5 flex items-center justify-between border-b border-slate-200 pb-4">
+              <div>
+                <h2 className="text-xl font-bold text-[#141414]">
+                  Preview: {previewQuizData.quiz.title}
+                </h2>
+                <p className="text-xs text-[#5c5c5c]">
+                  {previewQuizData.questions.length} questions ·{' '}
+                  {previewQuizData.quiz.duration_minutes} mins ·{' '}
+                  {previewQuizData.quiz.difficulty}
+                </p>
+              </div>
+              <button
+                onClick={() => setPreviewQuizData(null)}
+                className="rounded-full border border-[#141414]/15 px-4 py-1.5 text-xs font-semibold text-[#141414] hover:bg-[#f1f1f1]"
+              >
+                Close
+              </button>
+            </div>
+
+            {previewQuizData.questions.length === 0 ? (
+              <div className="py-10 text-center text-sm text-[#5c5c5c]">
+                No questions in this quiz yet.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {previewQuizData.questions.map((q, idx) => (
+                  <div key={q.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold text-[#141414]">
+                        Q{idx + 1}. {q.title}
+                      </span>
+                      <span className="rounded-full bg-[#dff164] px-2.5 py-0.5 text-[11px] font-bold text-[#141414]">
+                        {q.marks} {Number(q.marks) === 1 ? 'mark' : 'marks'}
+                      </span>
+                    </div>
+                    {q.description && (
+                      <p className="mt-1 text-xs text-[#5c5c5c]">{q.description}</p>
+                    )}
+                    {q.question_type.startsWith('mcq') && Array.isArray(q.options) && (
+                      <ul className="mt-2.5 space-y-1">
+                        {q.options.map((opt) => {
+                          const isCorrect = Array.isArray(q.correct_answer)
+                            ? q.correct_answer.includes(opt)
+                            : q.correct_answer === opt;
+                          return (
+                            <li
+                              key={opt}
+                              className={`rounded-lg px-3 py-1.5 text-xs ${
+                                isCorrect
+                                  ? 'bg-emerald-50 font-semibold text-emerald-800 border border-emerald-200'
+                                  : 'bg-white text-slate-700 border border-slate-200'
+                              }`}
+                            >
+                              {opt} {isCorrect ? '✓' : ''}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                    {!q.question_type.startsWith('mcq') && q.starter_code && (
+                      <pre className="mt-2.5 overflow-x-auto rounded-xl bg-[#0e0e0f] p-3 text-xs text-[#f3f3f1]">
+                        <code>{q.starter_code}</code>
+                      </pre>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
