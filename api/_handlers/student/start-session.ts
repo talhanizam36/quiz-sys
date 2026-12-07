@@ -54,6 +54,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(403).json({ error: 'Quiz has already ended' });
   }
 
+  // Block starting a quiz with 0 questions
+  const { count: qCount } = await supabaseAdmin
+    .from('questions')
+    .select('*', { count: 'exact', head: true })
+    .eq('quiz_id', quizId);
+
+  if (!qCount || qCount === 0) {
+    return res.status(400).json({ error: 'This assessment has no questions configured yet.' });
+  }
+
   // Check existing attempt for (quiz_id, normalized_email)
   const { data: existing } = await supabaseAdmin
     .from('quiz_sessions')

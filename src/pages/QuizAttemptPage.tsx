@@ -20,7 +20,8 @@ export function QuizAttemptPage() {
   const [answers, setAnswers] = useState<Record<string, StudentAnswerState>>({});
   const [currentIndex, setCurrentIndex] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [lastSavedAt, setLastSavedAt] = useState<string>('');
   const [showConfirm, setShowConfirm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -83,11 +84,11 @@ export function QuizAttemptPage() {
   }, [secondsLeft, handleSubmit]);
 
   function persistAnswer(questionId: string, next: StudentAnswerState) {
-    setSaving(true);
+    setSaving('saving');
     if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
     saveTimerRef.current = window.setTimeout(async () => {
       try {
-        await fetch('/api/student/save-answer', {
+        const res = await fetch('/api/student/save-answer', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -96,8 +97,14 @@ export function QuizAttemptPage() {
             submittedCode: next.submitted_code ?? null,
           }),
         });
-      } finally {
-        setSaving(false);
+        if (res.ok) {
+          setSaving('saved');
+          setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+        } else {
+          setSaving('error');
+        }
+      } catch {
+        setSaving('error');
       }
     }, 350);
   }
@@ -143,7 +150,13 @@ export function QuizAttemptPage() {
             <p className="mt-2 text-sm text-[#5c5c5c]">
               This assessment does not have any questions configured yet.
             </p>
-            <button onClick={() => navigate('/')} className="glow-btn mt-6 px-5 py-2.5 text-sm">
+            <button
+              onClick={async () => {
+                await fetch('/api/student/abandon-empty', { method: 'POST' }).catch(() => {});
+                navigate('/');
+              }}
+              className="glow-btn mt-6 px-5 py-2.5 text-sm"
+            >
               Back to Dashboard
             </button>
           </div>
@@ -181,7 +194,13 @@ export function QuizAttemptPage() {
             </h1>
             <p className="mt-0.5 text-sm text-[#5c5c5c]">
               Question {currentIndex + 1} of {questions.length} ·{' '}
-              {saving ? 'Saving changes...' : 'All answers saved'}
+              {saving === 'saving'
+                ? 'Saving…'
+                : saving === 'error'
+                  ? 'Save failed — check connection'
+                  : saving === 'saved' && lastSavedAt
+                    ? `Saved at ${lastSavedAt}`
+                    : 'Ready'}
             </p>
           </div>
 
@@ -223,7 +242,13 @@ export function QuizAttemptPage() {
           <section className="gaming-card p-6">
             <div className="mb-4 flex items-center justify-between border-b border-[#141414]/10 pb-3">
               <span className="rounded-full bg-[#dff164] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#141414]">
-                {currentQ.question_type.replace('_', ' ')}
+                {currentQ.question_type === 'mcq_single'
+                  ? 'Single choice'
+                  : currentQ.question_type === 'mcq_multi'
+                    ? 'Multiple choice'
+                    : currentQ.question_type === 'code'
+                      ? 'Code writing'
+                      : 'Practical coding task'}
               </span>
               <span className="text-xs font-semibold text-[#5c5c5c]">
                 {currentQ.marks} {currentQ.marks === 1 ? 'Mark' : 'Marks'}

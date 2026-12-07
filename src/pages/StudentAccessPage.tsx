@@ -231,6 +231,7 @@ export function StudentAccessPage() {
                         <input
                           type="password"
                           required
+                          autoComplete="off"
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="Enter password"

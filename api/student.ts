@@ -5,6 +5,7 @@ import startSession from './_handlers/student/start-session.js';
 import session from './_handlers/student/session.js';
 import saveAnswer from './_handlers/student/save-answer.js';
 import submitQuiz from './_handlers/student/submit-quiz.js';
+import abandonEmpty from './_handlers/student/abandon-empty.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const pathname = new URL(req.url || '', 'http://localhost').pathname;
@@ -23,6 +24,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return saveAnswer(req, res);
     case 'submit-quiz':
       return submitQuiz(req, res);
+    case 'abandon-empty':
+      return abandonEmpty(req, res);
     default:
       return res.status(404).json({ error: 'Student endpoint not found' });
   }

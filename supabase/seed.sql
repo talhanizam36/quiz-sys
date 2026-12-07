@@ -66,7 +66,7 @@ VALUES
     'Create a centered profile card with a dark background (#1e293b), rounded corners, a heading for the name, and a button.',
     '[]'::jsonb,
     'null'::jsonb,
-    '<div class="card">\n  <h2>Alex Rivera</h2>\n  <p>Frontend Developer</p>\n  <button>Follow</button>\n</div>\n\n<style>\n  body { font-family: sans-serif; background: #0f172a; color: white; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }\n  .card { background: #1e293b; padding: 24px; border-radius: 12px; text-align: center; }\n</style>',
+    '<div class="card">\n  <!-- Build your responsive profile card here -->\n</div>\n\n<style>\n  /* Add your CSS styles here */\n</style>',
     'html',
     10,
     'Beginner',

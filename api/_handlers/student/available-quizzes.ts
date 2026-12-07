@@ -53,7 +53,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const now = new Date();
-  const result = (quizzes || []).map((q) => {
+  const result = (quizzes || [])
+    .filter((q) => (countMap[q.id] || 0) > 0)
+    .map((q) => {
     let attempt_status: 'available' | 'upcoming' | 'completed' | 'in_progress' = 'available';
     const existing = attemptMap[q.id];
     if (existing === 'submitted' || existing === 'expired') {

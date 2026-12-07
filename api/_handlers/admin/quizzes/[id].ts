@@ -24,6 +24,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (req.method === 'PUT') {
+    if (req.body?.status === 'published') {
+      const { count: qCount } = await supabaseAdmin
+        .from('questions')
+        .select('*', { count: 'exact', head: true })
+        .eq('quiz_id', id);
+      if (!qCount || qCount === 0) {
+        return res.status(400).json({ error: 'Cannot publish a quiz with 0 questions.' });
+      }
+    }
+
     const { data, error } = await supabaseAdmin
       .from('quizzes')
       .update(req.body)
