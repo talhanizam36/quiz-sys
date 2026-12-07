@@ -125,10 +125,32 @@ export function QuizAttemptPage() {
     persistAnswer(questionId, next);
   }
 
-  if (!session || questions.length === 0) {
+  if (!session) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-600">
         <div className="text-sm font-medium">Loading assessment...</div>
+      </div>
+    );
+  }
+
+  if (questions.length === 0) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-900">
+        <Navbar studentName={session.student_name} />
+        <div className="mx-auto mt-16 max-w-md px-4 text-center">
+          <div className="gaming-card rounded-2xl p-8">
+            <h2 className="text-lg font-bold text-slate-900">No Questions Available</h2>
+            <p className="mt-2 text-sm text-slate-500">
+              This assessment does not have any questions configured yet.
+            </p>
+            <button
+              onClick={() => navigate('/')}
+              className="glow-btn mt-6 rounded-xl px-5 py-2.5 text-sm font-semibold text-white"
+            >
+              Back to Dashboard
+            </button>
+          </div>
+        </div>
       </div>
     );
   }
