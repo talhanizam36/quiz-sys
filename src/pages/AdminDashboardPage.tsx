@@ -963,7 +963,7 @@ export function AdminDashboardPage() {
             </div>
 
             {/* Right 4 cols: Platform Stats Ring */}
-            <div className="xl:col-span-4">
+            <div className="space-y-4 xl:col-span-4">
               <div className="gaming-card flex items-center gap-4 p-5">
                 <svg className="h-[74px] w-[74px] shrink-0 -rotate-90" viewBox="0 0 74 74">
                   <circle
