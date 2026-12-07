@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Code2,
   Copy,
   Download,
   Edit3,
@@ -534,8 +535,8 @@ export function AdminDashboardPage() {
         {/* Icon Rail */}
         <div className="flex w-[54px] flex-col items-center justify-between border-r border-white/10 pr-2.5">
           <div className="flex flex-col items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#dff164] text-[#141414]">
-              <BookOpen className="h-5 w-5" />
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#dff164] text-[#141414] shadow-sm">
+              <Code2 className="h-5 w-5" />
             </div>
             {[
               { id: 'overview', label: 'Overview', icon: BarChart3 },
