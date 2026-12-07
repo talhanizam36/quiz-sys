@@ -7,6 +7,8 @@ import {
   Clock,
   Code2,
   Compass,
+  Eye,
+  EyeOff,
   FileQuestion,
   Gamepad2,
   KeyRound,
@@ -23,6 +25,7 @@ export function StudentAccessPage() {
   const navigate = useNavigate();
   const [step, setStep] = useState<'password' | 'info' | 'dashboard'>('password');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [studentName, setStudentName] = useState('');
   const [email, setEmail] = useState('');
   const [quizzes, setQuizzes] = useState<PublicQuiz[]>([]);
@@ -229,14 +232,22 @@ export function StudentAccessPage() {
                       <div className="relative">
                         <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-[#5c5c5c]" />
                         <input
-                          type="password"
+                          type={showPassword ? 'text' : 'password'}
                           required
                           autoComplete="off"
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="Enter password"
-                          className="w-full rounded-xl border border-[#141414]/15 bg-white py-3 pl-10 pr-4 text-sm text-[#141414] focus:border-[#141414] focus:outline-none"
+                          className="w-full rounded-xl border border-[#141414]/15 bg-white py-3 pl-10 pr-10 text-sm text-[#141414] focus:border-[#141414] focus:outline-none"
                         />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((v) => !v)}
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          className="absolute right-3 top-2.5 rounded-full p-1 text-[#5c5c5c] hover:bg-[#f1f1f1] hover:text-[#141414]"
+                        >
+                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
                       </div>
                     </div>
                     <button
