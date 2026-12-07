@@ -14,7 +14,7 @@ export async function gradePracticalWithAi(params: {
   const { title, description, explanation, maxMarks, studentCode } = params;
 
   // Compact prompt + 1500-char code cap to minimize token usage
-  const prompt = `Grade student web dev code (0-${maxMarks} marks).
+  const prompt = `Grade student web dev code (0-${maxMarks} marks). Award partial credit proportionally if partially correct (not all-or-nothing).
 Q: ${title}
 Req: ${description.slice(0, 300)}
 Rubric: ${explanation.slice(0, 200)}
@@ -81,9 +81,8 @@ Return JSON only: {"marks":<number>,"feedback":"<1 short sentence>"}`;
           body: JSON.stringify({
             model,
             messages: [{ role: 'user', content: prompt }],
-            max_tokens: 300,
+            max_tokens: 350,
             temperature: 0,
-            response_format: { type: 'json_object' },
           }),
         });
         if (resp.ok) {
