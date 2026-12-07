@@ -9,7 +9,6 @@ import {
   Compass,
   Eye,
   EyeOff,
-  FileQuestion,
   Gamepad2,
   KeyRound,
   Lock,
