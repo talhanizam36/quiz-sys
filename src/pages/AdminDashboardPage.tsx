@@ -626,69 +626,119 @@ export function AdminDashboardPage() {
         )}
 
         {tab === 'overview' && stats && (
-          <div className="space-y-8">
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-              {[
-                { label: 'Total Quizzes', value: stats.totalQuizzes },
-                { label: 'Students', value: stats.totalStudents },
-                { label: 'Attempts', value: stats.totalAttempts },
-                { label: 'Completed', value: stats.completedAttempts },
-                { label: 'Pending Review', value: stats.pendingReviews },
-                { label: 'Avg Score', value: `${stats.averageScore}%` },
-              ].map((s) => (
-                <div key={s.label} className="gaming-card rounded-2xl p-5">
-                  <div className="text-xs font-medium text-slate-500">{s.label}</div>
-                  <div className="mt-2 text-2xl font-bold text-slate-900">{s.value}</div>
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+            {/* Left 8 cols: KPI Strip + Recent Submissions Table */}
+            <div className="space-y-6 xl:col-span-8">
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                {[
+                  { label: 'Total Quizzes', value: stats.totalQuizzes },
+                  { label: 'Total Students', value: stats.totalStudents },
+                  { label: 'Total Attempts', value: stats.totalAttempts },
+                  { label: 'Completed', value: stats.completedAttempts },
+                  { label: 'Pending Review', value: stats.pendingReviews },
+                  { label: 'Avg Score', value: `${stats.averageScore}%` },
+                ].map((s) => (
+                  <div key={s.label} className="gaming-card rounded-2xl p-5">
+                    <div className="text-xs font-medium text-slate-500">{s.label}</div>
+                    <div className="mt-2 text-2xl font-bold text-slate-900">{s.value}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="gaming-card rounded-2xl p-6">
+                <div className="mb-4 flex items-center justify-between">
+                  <h2 className="text-lg font-bold text-slate-900">Recent Submissions</h2>
+                  <button
+                    onClick={() => setTab('results')}
+                    className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                  >
+                    View All Responses →
+                  </button>
                 </div>
-              ))}
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                      <tr>
+                        <th className="py-3">Student</th>
+                        <th className="py-3">Email</th>
+                        <th className="py-3">Quiz</th>
+                        <th className="py-3">Status</th>
+                        <th className="py-3 text-right">Inspect</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {recentSubmissions.map((s) => (
+                        <tr key={s.id}>
+                          <td className="py-3 font-medium text-slate-900">{s.student_name}</td>
+                          <td className="py-3 text-slate-500">{s.normalized_email}</td>
+                          <td className="py-3 text-slate-700">{s.quizzes?.title}</td>
+                          <td className="py-3">
+                            <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+                              {s.status}
+                            </span>
+                          </td>
+                          <td className="py-3 text-right">
+                            {s.status === 'submitted' && (
+                              <button
+                                onClick={() => openReviewModal(s.id)}
+                                className="rounded-lg bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                              >
+                                View Answers
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </div>
 
-            <div className="gaming-card rounded-2xl p-6">
-              <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-lg font-bold text-slate-900">Recent Submissions</h2>
-                <button
-                  onClick={() => setTab('results')}
-                  className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-                >
-                  View All Responses →
-                </button>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
-                    <tr>
-                      <th className="py-3">Student</th>
-                      <th className="py-3">Email</th>
-                      <th className="py-3">Quiz</th>
-                      <th className="py-3">Status</th>
-                      <th className="py-3 text-right">Inspect</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {recentSubmissions.map((s) => (
-                      <tr key={s.id}>
-                        <td className="py-3 font-medium text-slate-900">{s.student_name}</td>
-                        <td className="py-3 text-slate-500">{s.normalized_email}</td>
-                        <td className="py-3 text-slate-700">{s.quizzes?.title}</td>
-                        <td className="py-3">
-                          <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
-                            {s.status}
-                          </span>
-                        </td>
-                        <td className="py-3 text-right">
-                          {s.status === 'submitted' && (
-                            <button
-                              onClick={() => openReviewModal(s.id)}
-                              className="rounded-lg bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
-                            >
-                              View Answers
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+            {/* Right 4 cols: Platform Stats Ring */}
+            <div className="xl:col-span-4">
+              <div className="gaming-card rounded-3xl p-6 space-y-6">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-base font-bold text-slate-900">Assessment Stats</h2>
+                  <span className="text-xs font-semibold text-indigo-600">Overview</span>
+                </div>
+
+                <div className="relative mx-auto flex h-44 w-44 items-center justify-center">
+                  <div className="absolute inset-2 rounded-full border-[10px] border-indigo-100" />
+                  <div className="absolute inset-4 rounded-full border-[10px] border-emerald-400/35 rotate-45" />
+                  <div className="flex h-32 w-32 flex-col items-center justify-center rounded-full border border-slate-200 bg-white shadow-sm">
+                    <span className="text-[11px] font-medium text-slate-400">Avg Score</span>
+                    <span className="text-3xl font-extrabold text-slate-900">
+                      {stats.averageScore}%
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="flex flex-col items-center">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
+                      <BookOpen className="h-4 w-4" />
+                    </div>
+                    <div className="mt-2 text-sm font-bold text-slate-900">{stats.totalQuizzes}</div>
+                    <div className="text-[11px] text-slate-500">Quizzes</div>
+                  </div>
+                  <div className="flex flex-col items-center">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                      <CheckCircle2 className="h-4 w-4" />
+                    </div>
+                    <div className="mt-2 text-sm font-bold text-slate-900">
+                      {stats.completedAttempts}
+                    </div>
+                    <div className="text-[11px] text-slate-500">Submitted</div>
+                  </div>
+                  <div className="flex flex-col items-center">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-50 text-amber-600">
+                      <Users className="h-4 w-4" />
+                    </div>
+                    <div className="mt-2 text-sm font-bold text-slate-900">{stats.pendingReviews}</div>
+                    <div className="text-[11px] text-slate-500">Pending</div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
