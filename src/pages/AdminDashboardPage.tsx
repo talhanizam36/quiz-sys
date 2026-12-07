@@ -103,6 +103,8 @@ export function AdminDashboardPage() {
     answers: any[];
   } | null>(null);
   const [markOverrides, setMarkOverrides] = useState<Record<string, number>>({});
+  const [feedbackOverrides, setFeedbackOverrides] = useState<Record<string, string>>({});
+  const [selectedResultIds, setSelectedResultIds] = useState<string[]>([]);
 
   const authHeaders = useCallback(
     () => ({
@@ -473,10 +475,15 @@ export function AdminDashboardPage() {
         const data = await res.json();
         setReviewDetail(data);
         const initial: Record<string, number> = {};
+        const initialFb: Record<string, string> = {};
         for (const a of data.answers || []) {
           initial[a.question_id] = Number(a.marks_awarded) || 0;
+          if (a.execution_result?.instructor_feedback) {
+            initialFb[a.question_id] = String(a.execution_result.instructor_feedback);
+          }
         }
         setMarkOverrides(initial);
+        setFeedbackOverrides(initialFb);
       } else {
         const d = await res.json().catch(() => ({}));
         setActionError(d.error || 'Failed to load student response');
@@ -513,9 +520,10 @@ export function AdminDashboardPage() {
 
   async function saveReview() {
     if (!reviewDetail) return;
-    const adjustments = Object.entries(markOverrides).map(([questionId, marksAwarded]) => ({
-      questionId,
-      marksAwarded: Number(marksAwarded) || 0,
+    const adjustments = reviewDetail.questions.map((q) => ({
+      questionId: q.id,
+      marksAwarded: Number(markOverrides[q.id]) || 0,
+      feedback: feedbackOverrides[q.id] ?? '',
     }));
     const res = await fetch(`/api/admin/results/${reviewDetail.result.id}/review`, {
       method: 'POST',
@@ -528,13 +536,39 @@ export function AdminDashboardPage() {
     }
   }
 
-  async function handleExport(format: 'csv' | 'xlsx') {
-    const res = await fetch('/api/admin/export', {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!res.ok) return;
-    const { rows } = await res.json();
-    const ws = XLSX.utils.json_to_sheet(rows || []);
+  async function handleExport(format: 'csv' | 'xlsx' | 'pdf') {
+    const targetList =
+      selectedResultIds.length > 0
+        ? filteredResults.filter((r) => selectedResultIds.includes(r.id))
+        : filteredResults;
+
+    const rows = targetList.map((r) => ({
+      Student: r.quiz_sessions?.student_name || '',
+      Email: r.quiz_sessions?.normalized_email || '',
+      Quiz: r.quiz_sessions?.quizzes?.title || '',
+      Obtained: r.obtained_marks,
+      Total: r.total_marks,
+      Percentage: `${r.percentage}%`,
+      Status: formatStatusLabel(r.evaluation_status),
+    }));
+
+    if (format === 'pdf') {
+      const win = window.open('', '_blank');
+      if (!win) return;
+      const htmlRows = rows
+        .map(
+          (r) =>
+            `<tr><td>${r.Student}</td><td>${r.Email}</td><td>${r.Quiz}</td><td>${r.Obtained}/${r.Total} (${r.Percentage})</td><td>${r.Status}</td></tr>`
+        )
+        .join('');
+      win.document.write(
+        `<html><head><title>Student Assessment Results</title><style>body{font-family:sans-serif;padding:24px;}table{width:100%;border-collapse:collapse;margin-top:16px;}th,td{border:1px solid #ddd;padding:8px;text-align:left;font-size:12px;}th{background:#f4f4f5;}</style></head><body><h2>Student Assessment Results</h2><p>Exported: ${new Date().toLocaleString()} (${rows.length} students)</p><table><thead><tr><th>Student</th><th>Email</th><th>Quiz</th><th>Score</th><th>Status</th></tr></thead><tbody>${htmlRows}</tbody></table><script>window.print();</script></body></html>`
+      );
+      win.document.close();
+      return;
+    }
+
+    const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Results');
     if (format === 'csv') {
@@ -1070,8 +1104,49 @@ export function AdminDashboardPage() {
                   <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
                   Export Excel
                 </button>
+                <button
+                  onClick={() => handleExport('pdf')}
+                  className="flex items-center gap-2 rounded-full bg-[#141414] px-4 py-2.5 text-xs font-semibold text-[#f6f6f3] shadow-sm hover:bg-[#2b2b2b]"
+                >
+                  <Download className="h-4 w-4" />
+                  Export PDF {selectedResultIds.length > 0 ? `(${selectedResultIds.length})` : ''}
+                </button>
               </div>
             </div>
+
+            {/* Quiz Summary Analytics Strip */}
+            {filteredResults.length > 0 && (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="gaming-card rounded-2xl p-4">
+                  <div className="text-[11px] font-medium text-[#5c5c5c]">Submissions</div>
+                  <div className="mt-1 text-xl font-bold text-[#141414]">
+                    {filteredResults.length}
+                  </div>
+                </div>
+                <div className="gaming-card rounded-2xl p-4">
+                  <div className="text-[11px] font-medium text-[#5c5c5c]">Average Score</div>
+                  <div className="mt-1 text-xl font-bold text-[#141414]">
+                    {(
+                      filteredResults.reduce((s, r) => s + (Number(r.percentage) || 0), 0) /
+                      filteredResults.length
+                    ).toFixed(1)}
+                    %
+                  </div>
+                </div>
+                <div className="gaming-card rounded-2xl p-4">
+                  <div className="text-[11px] font-medium text-[#5c5c5c]">Highest Score</div>
+                  <div className="mt-1 text-xl font-bold text-[#2f6b34]">
+                    {Math.max(...filteredResults.map((r) => Number(r.percentage) || 0))}%
+                  </div>
+                </div>
+                <div className="gaming-card rounded-2xl p-4">
+                  <div className="text-[11px] font-medium text-[#5c5c5c]">Lowest Score</div>
+                  <div className="mt-1 text-xl font-bold text-[#a8372b]">
+                    {Math.min(...filteredResults.map((r) => Number(r.percentage) || 0))}%
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="gaming-card overflow-x-auto rounded-2xl p-6">
               <div className="mb-2 text-[11px] text-[#5c5c5c] sm:hidden">
@@ -1080,6 +1155,20 @@ export function AdminDashboardPage() {
               <table className="w-full min-w-[600px] text-left text-sm">
                 <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                   <tr>
+                    <th className="py-3 w-8">
+                      <input
+                        type="checkbox"
+                        checked={
+                          filteredResults.length > 0 &&
+                          selectedResultIds.length === filteredResults.length
+                        }
+                        onChange={(e) =>
+                          setSelectedResultIds(
+                            e.target.checked ? filteredResults.map((r) => r.id) : []
+                          )
+                        }
+                      />
+                    </th>
                     <th className="py-3">Student</th>
                     <th className="py-3">Quiz</th>
                     <th className="py-3">Score</th>
@@ -1090,6 +1179,19 @@ export function AdminDashboardPage() {
                 <tbody className="divide-y divide-slate-100">
                   {filteredResults.map((r) => (
                     <tr key={r.id}>
+                        <td className="py-3.5">
+                          <input
+                            type="checkbox"
+                            checked={selectedResultIds.includes(r.id)}
+                            onChange={(e) =>
+                              setSelectedResultIds((prev) =>
+                                e.target.checked
+                                  ? [...prev, r.id]
+                                  : prev.filter((id) => id !== r.id)
+                              )
+                            }
+                          />
+                        </td>
                         <td className="py-3.5 max-w-[180px] truncate">
                           <div className="truncate font-medium text-slate-900">{r.quiz_sessions?.student_name}</div>
                           <div className="truncate text-xs text-slate-500">{r.quiz_sessions?.normalized_email}</div>
@@ -1166,6 +1268,20 @@ export function AdminDashboardPage() {
               <table className="w-full min-w-[600px] text-left text-sm">
                 <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                   <tr>
+                    <th className="py-3 w-8">
+                      <input
+                        type="checkbox"
+                        checked={
+                          filteredResults.length > 0 &&
+                          selectedResultIds.length === filteredResults.length
+                        }
+                        onChange={(e) =>
+                          setSelectedResultIds(
+                            e.target.checked ? filteredResults.map((r) => r.id) : []
+                          )
+                        }
+                      />
+                    </th>
                     <th className="py-3">Student</th>
                     <th className="py-3">Quiz</th>
                     <th className="py-3">Attempt Status</th>
@@ -1904,6 +2020,20 @@ export function AdminDashboardPage() {
                         )}
                       </div>
                     )}
+                    <div className="mt-3">
+                      <input
+                        type="text"
+                        value={feedbackOverrides[q.id] ?? ''}
+                        onChange={(e) =>
+                          setFeedbackOverrides({
+                            ...feedbackOverrides,
+                            [q.id]: e.target.value,
+                          })
+                        }
+                        placeholder="Instructor feedback (optional)..."
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400"
+                      />
+                    </div>
                   </div>
                 );
               })}

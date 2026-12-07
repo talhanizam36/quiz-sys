@@ -8,6 +8,7 @@ const reviewSchema = z.object({
     z.object({
       questionId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i),
       marksAwarded: z.number().min(0),
+      feedback: z.string().optional(),
     })
   ),
 });
@@ -37,17 +38,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!result) return res.status(404).json({ error: 'Result not found' });
 
   for (const adj of parsed.data.adjustments) {
+    const updatePayload: Record<string, unknown> = {
+      session_id: result.session_id,
+      question_id: adj.questionId,
+      marks_awarded: adj.marksAwarded,
+      updated_at: new Date().toISOString(),
+    };
+    if (adj.feedback !== undefined) {
+      const { data: existingAns } = await supabaseAdmin
+        .from('student_answers')
+        .select('execution_result')
+        .eq('session_id', result.session_id)
+        .eq('question_id', adj.questionId)
+        .maybeSingle();
+      const prevExec = (existingAns?.execution_result || {}) as Record<string, unknown>;
+      updatePayload.execution_result = { ...prevExec, instructor_feedback: adj.feedback };
+    }
     await supabaseAdmin
       .from('student_answers')
-      .upsert(
-        {
-          session_id: result.session_id,
-          question_id: adj.questionId,
-          marks_awarded: adj.marksAwarded,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'session_id,question_id' }
-      );
+      .upsert(updatePayload, { onConflict: 'session_id,question_id' });
   }
 
   const { data: allAnswers } = await supabaseAdmin

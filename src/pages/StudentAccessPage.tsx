@@ -422,10 +422,11 @@ export function StudentAccessPage() {
               <div className="mt-1 text-xl font-bold text-[#f3f3f1]">{completedCount}</div>
             </button>
             <div className="min-h-[78px] rounded-[20px] bg-[#222223] p-3 text-left">
-              <div className="text-[11px] text-[#f3c95e]">Player</div>
+              <div className="text-[11px] text-[#f3c95e]">Student</div>
               <div className="mt-1 truncate text-xs font-semibold text-[#f3f3f1]">
                 {studentName}
               </div>
+              <div className="truncate text-[10px] text-[#a6a6a2]">{email}</div>
             </div>
           </div>
 
