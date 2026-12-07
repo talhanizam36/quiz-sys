@@ -81,8 +81,9 @@ Return JSON only: {"marks":<number>,"feedback":"<1 short sentence>"}`;
           body: JSON.stringify({
             model,
             messages: [{ role: 'user', content: prompt }],
-            max_tokens: 120,
+            max_tokens: 300,
             temperature: 0,
+            response_format: { type: 'json_object' },
           }),
         });
         if (resp.ok) {
