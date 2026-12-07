@@ -10,6 +10,7 @@ import resultById from './_handlers/admin/results/[id].js';
 import reviewResult from './_handlers/admin/results/[id]/review.js';
 import recheckResult from './_handlers/admin/results/[id]/recheck.js';
 import exportResults from './_handlers/admin/export.js';
+import settingsHandler from './_handlers/admin/settings.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const pathname = new URL(req.url || '', 'http://localhost').pathname;
@@ -41,6 +42,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return recheckResult(req, res);
   }
   if (segments[0] === 'export' && segments.length === 1) return exportResults(req, res);
+  if (segments[0] === 'settings' && segments.length === 1) return settingsHandler(req, res);
 
   return res.status(404).json({ error: 'Admin endpoint not found' });
 }

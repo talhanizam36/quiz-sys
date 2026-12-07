@@ -18,6 +18,7 @@ import {
   LogOut,
   Plus,
   Search,
+  Settings,
   Trash2,
   Upload,
   Users,
@@ -38,7 +39,20 @@ interface DashboardStats {
 export function AdminDashboardPage() {
   const navigate = useNavigate();
   const [token, setToken] = useState<string>('');
-  const [tab, setTab] = useState<'overview' | 'quizzes' | 'results' | 'students'>('overview');
+  const [tab, setTab] = useState<'overview' | 'quizzes' | 'results' | 'students' | 'settings'>('overview');
+  const [settingsForm, setSettingsForm] = useState({
+    student_access_password: '',
+    gemini_api_key: '',
+    groq_api_key: '',
+    smtp_host: 'smtp.hostinger.com',
+    smtp_port: '465',
+    smtp_user: '',
+    smtp_pass: '',
+    enable_email_otp: 'false',
+  });
+  const [settingsConfigured, setSettingsConfigured] = useState<Record<string, boolean>>({});
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsSavedMsg, setSettingsSavedMsg] = useState('');
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [recentSubmissions, setRecentSubmissions] = useState<any[]>([]);
   const [quizzes, setQuizzes] = useState<AdminQuiz[]>([]);
@@ -117,11 +131,12 @@ export function AdminDashboardPage() {
   const loadAll = useCallback(
     async (accessToken: string) => {
       const headers = { Authorization: `Bearer ${accessToken}` };
-      const [dashRes, quizRes, resRes, stuRes] = await Promise.all([
+      const [dashRes, quizRes, resRes, stuRes, setRes] = await Promise.all([
         fetch('/api/admin/dashboard', { headers }),
         fetch('/api/admin/quizzes', { headers }),
         fetch('/api/admin/results', { headers }),
         fetch('/api/admin/students', { headers }),
+        fetch('/api/admin/settings', { headers }),
       ]);
       if (dashRes.status === 401 || dashRes.status === 403) {
         navigate('/admin/login');
@@ -144,6 +159,17 @@ export function AdminDashboardPage() {
         const s = await stuRes.json();
         setSessions(s.sessions || []);
       }
+      if (setRes.ok) {
+        const st = await setRes.json();
+        setSettingsForm((prev) => ({
+          ...prev,
+          smtp_host: st.settings?.smtp_host || 'smtp.hostinger.com',
+          smtp_port: st.settings?.smtp_port || '465',
+          smtp_user: st.settings?.smtp_user || '',
+          enable_email_otp: st.settings?.enable_email_otp || 'false',
+        }));
+        setSettingsConfigured(st.configured || {});
+      }
     },
     [navigate]
   );
@@ -158,6 +184,36 @@ export function AdminDashboardPage() {
       loadAll(data.session.access_token);
     });
   }, [navigate, loadAll]);
+
+  async function handleSaveSettings(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingSettings(true);
+    setSettingsSavedMsg('');
+    setActionError('');
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify(settingsForm),
+      });
+      if (res.ok) {
+        setSettingsSavedMsg('Settings saved successfully.');
+        setSettingsForm((prev) => ({
+          ...prev,
+          student_access_password: '',
+          gemini_api_key: '',
+          groq_api_key: '',
+          smtp_pass: '',
+        }));
+        loadAll(token);
+      } else {
+        const d = await res.json().catch(() => ({}));
+        setActionError(d.error || 'Failed to save settings (ensure 002_platform_settings.sql is run).');
+      }
+    } finally {
+      setSavingSettings(false);
+    }
+  }
 
   async function handleLogout() {
     await supabase.auth.signOut();
@@ -644,6 +700,7 @@ export function AdminDashboardPage() {
               { id: 'quizzes', label: 'Quizzes', icon: BookOpen },
               { id: 'results', label: 'Responses & Review', icon: Eye },
               { id: 'students', label: 'Students', icon: Users },
+              { id: 'settings', label: 'Settings', icon: Settings },
             ].map((item) => {
               const Icon = item.icon;
               const active = tab === item.id;
@@ -743,7 +800,9 @@ export function AdminDashboardPage() {
                   ? 'Quizzes'
                   : tab === 'results'
                     ? 'Responses & Review'
-                    : 'Students'}
+                    : tab === 'students'
+                      ? 'Students'
+                      : 'Platform Settings'}
             </h1>
             <p className="mt-0.5 text-sm text-[#5c5c5c]">
               Manage assessments, inspect every student response, and grade practical code.
@@ -756,6 +815,7 @@ export function AdminDashboardPage() {
               { id: 'quizzes', label: 'Quizzes' },
               { id: 'results', label: 'Responses' },
               { id: 'students', label: 'Students' },
+              { id: 'settings', label: 'Settings' },
             ].map((item) => (
               <button
                 key={item.id}
@@ -1376,6 +1436,150 @@ export function AdminDashboardPage() {
               </table>
             </div>
           </div>
+        )}
+        {tab === 'settings' && (
+          <form onSubmit={handleSaveSettings} className="max-w-3xl space-y-6">
+            {settingsSavedMsg && (
+              <div className="rounded-2xl bg-[#dff164] px-4 py-3 text-sm font-semibold text-[#141414]">
+                {settingsSavedMsg}
+              </div>
+            )}
+
+            <div className="gaming-card rounded-2xl p-6 space-y-4">
+              <h2 className="text-lg font-bold text-[#141414]">Student Access Password</h2>
+              <p className="text-xs text-[#5c5c5c]">
+                Status:{' '}
+                <span className="font-semibold text-[#141414]">
+                  {settingsConfigured.student_access_password_hash ? 'Configured' : 'Not set'}
+                </span>
+              </p>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#5c5c5c]">
+                  New Student Access Password (leave blank to keep current)
+                </label>
+                <input
+                  type="password"
+                  value={settingsForm.student_access_password}
+                  onChange={(e) =>
+                    setSettingsForm({ ...settingsForm, student_access_password: e.target.value })
+                  }
+                  placeholder="Enter new common password..."
+                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-[#141414]"
+                />
+              </div>
+            </div>
+
+            <div className="gaming-card rounded-2xl p-6 space-y-4">
+              <h2 className="text-lg font-bold text-[#141414]">AI Grading Keys</h2>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[#5c5c5c]">
+                    Gemini API Key ({settingsConfigured.gemini_api_key ? 'Configured' : 'Not set'})
+                  </label>
+                  <input
+                    type="password"
+                    value={settingsForm.gemini_api_key}
+                    onChange={(e) =>
+                      setSettingsForm({ ...settingsForm, gemini_api_key: e.target.value })
+                    }
+                    placeholder="AIza..."
+                    className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-[#141414]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[#5c5c5c]">
+                    Groq API Key ({settingsConfigured.groq_api_key ? 'Configured' : 'Not set'})
+                  </label>
+                  <input
+                    type="password"
+                    value={settingsForm.groq_api_key}
+                    onChange={(e) =>
+                      setSettingsForm({ ...settingsForm, groq_api_key: e.target.value })
+                    }
+                    placeholder="gsk_..."
+                    className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-[#141414]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="gaming-card rounded-2xl p-6 space-y-4">
+              <h2 className="text-lg font-bold text-[#141414]">Hostinger / SMTP Email Settings</h2>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[#5c5c5c]">SMTP Host</label>
+                  <input
+                    type="text"
+                    value={settingsForm.smtp_host}
+                    onChange={(e) =>
+                      setSettingsForm({ ...settingsForm, smtp_host: e.target.value })
+                    }
+                    placeholder="smtp.hostinger.com"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-[#141414]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[#5c5c5c]">SMTP Port</label>
+                  <input
+                    type="text"
+                    value={settingsForm.smtp_port}
+                    onChange={(e) =>
+                      setSettingsForm({ ...settingsForm, smtp_port: e.target.value })
+                    }
+                    placeholder="465"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-[#141414]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[#5c5c5c]">SMTP Email</label>
+                  <input
+                    type="email"
+                    value={settingsForm.smtp_user}
+                    onChange={(e) =>
+                      setSettingsForm({ ...settingsForm, smtp_user: e.target.value })
+                    }
+                    placeholder="quiz@yourdomain.com"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-[#141414]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[#5c5c5c]">
+                    SMTP Password ({settingsConfigured.smtp_pass ? 'Configured' : 'Not set'})
+                  </label>
+                  <input
+                    type="password"
+                    value={settingsForm.smtp_pass}
+                    onChange={(e) =>
+                      setSettingsForm({ ...settingsForm, smtp_pass: e.target.value })
+                    }
+                    placeholder="••••••••"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-[#141414]"
+                  />
+                </div>
+              </div>
+              <label className="flex items-center gap-2 text-xs font-medium text-[#141414]">
+                <input
+                  type="checkbox"
+                  checked={settingsForm.enable_email_otp === 'true'}
+                  onChange={(e) =>
+                    setSettingsForm({
+                      ...settingsForm,
+                      enable_email_otp: e.target.checked ? 'true' : 'false',
+                    })
+                  }
+                />
+                Enable Email OTP Verification for Students
+              </label>
+            </div>
+
+            <button
+              type="submit"
+              disabled={savingSettings}
+              className="glow-btn px-6 py-3 text-sm disabled:opacity-50"
+            >
+              {savingSettings ? 'Saving Settings...' : 'Save All Settings'}
+            </button>
+          </form>
         )}
         </main>
       </div>
