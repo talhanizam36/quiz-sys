@@ -170,8 +170,8 @@ export function AdminDashboardPage() {
         duration_minutes: Number(quizForm.duration_minutes),
         passing_percentage: Number(quizForm.passing_percentage),
         status: quizForm.status,
-        start_at: quizForm.start_at ? new Date(quizForm.start_at).toISOString() : null,
-        end_at: quizForm.end_at ? new Date(quizForm.end_at).toISOString() : null,
+        start_at: quizForm.status === 'scheduled' && quizForm.start_at ? new Date(quizForm.start_at).toISOString() : null,
+        end_at: quizForm.status === 'scheduled' && quizForm.end_at ? new Date(quizForm.end_at).toISOString() : null,
         randomize_questions: quizForm.randomize_questions,
         randomize_options: quizForm.randomize_options,
       };
@@ -1172,30 +1172,10 @@ export function AdminDashboardPage() {
                   className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm text-slate-900"
                 />
               </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-medium text-slate-500">Start At (optional)</label>
-                <input
-                  type="datetime-local"
-                  value={quizForm.start_at}
-                  onChange={(e) => setQuizForm({ ...quizForm, start_at: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-medium text-slate-500">End At (optional)</label>
-                <input
-                  type="datetime-local"
-                  value={quizForm.end_at}
-                  onChange={(e) => setQuizForm({ ...quizForm, end_at: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
-                />
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-4">
               <select
                 value={quizForm.status}
                 onChange={(e) => setQuizForm({ ...quizForm, status: e.target.value as QuizStatus })}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm text-slate-900"
+                className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm text-slate-900"
               >
                 <option value="draft">Draft</option>
                 <option value="published">Published</option>
@@ -1203,6 +1183,32 @@ export function AdminDashboardPage() {
                 <option value="closed">Closed</option>
                 <option value="archived">Archived</option>
               </select>
+              {quizForm.status === 'scheduled' && (
+                <>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-slate-500">Start At</label>
+                    <input
+                      type="datetime-local"
+                      required
+                      value={quizForm.start_at}
+                      onChange={(e) => setQuizForm({ ...quizForm, start_at: e.target.value })}
+                      className="w-full rounded-full border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-slate-500">End At</label>
+                    <input
+                      type="datetime-local"
+                      required
+                      value={quizForm.end_at}
+                      onChange={(e) => setQuizForm({ ...quizForm, end_at: e.target.value })}
+                      className="w-full rounded-full border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-4">
               <label className="flex items-center gap-2 text-xs text-slate-700">
                 <input
                   type="checkbox"
@@ -1228,14 +1234,14 @@ export function AdminDashboardPage() {
               <button
                 type="button"
                 onClick={() => setShowQuizModal(false)}
-                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700"
+                className="rounded-full border border-slate-200 bg-white px-5 py-2 text-sm text-slate-700 hover:bg-slate-50"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={savingQuiz}
-                className="glow-btn rounded-xl px-5 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                className="glow-btn rounded-full px-5 py-2 text-sm font-semibold text-white disabled:opacity-50"
               >
                 {savingQuiz ? 'Saving...' : 'Save Quiz'}
               </button>
