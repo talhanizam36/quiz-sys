@@ -95,6 +95,7 @@ export function AdminDashboardPage() {
   const [importErrors, setImportErrors] = useState<string[]>([]);
 
   const [loadingReview, setLoadingReview] = useState(false);
+  const [recheckingAi, setRecheckingAi] = useState(false);
   const [unlockObjectiveMarks, setUnlockObjectiveMarks] = useState(false);
   const [reviewDetail, setReviewDetail] = useState<{
     result: any;
@@ -482,6 +483,27 @@ export function AdminDashboardPage() {
       }
     } finally {
       setLoadingReview(false);
+    }
+  }
+
+  async function handleAiRecheck() {
+    if (!reviewDetail || recheckingAi) return;
+    setRecheckingAi(true);
+    setActionError('');
+    try {
+      const res = await fetch(`/api/admin/results/${reviewDetail.result.id}/recheck`, {
+        method: 'POST',
+        headers: authHeaders(),
+      });
+      if (res.ok) {
+        await openReviewModal(reviewDetail.result.id);
+        loadAll(token);
+      } else {
+        const d = await res.json().catch(() => ({}));
+        setActionError(d.error || 'AI recheck failed');
+      }
+    } finally {
+      setRecheckingAi(false);
     }
   }
 
@@ -1874,20 +1896,30 @@ export function AdminDashboardPage() {
               })}
             </div>
 
-            <div className="mt-6 flex justify-end gap-3 border-t border-slate-200 pt-4">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
               <button
-                onClick={() => setReviewDetail(null)}
-                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700"
+                type="button"
+                onClick={handleAiRecheck}
+                disabled={recheckingAi}
+                className="rounded-full bg-[#dff164] px-4 py-2 text-xs font-bold text-[#141414] hover:bg-[#cdde5c] disabled:opacity-50"
               >
-                Cancel
+                {recheckingAi ? 'AI Checking...' : 'AI Recheck Practical'}
               </button>
-              <button
-                onClick={saveReview}
-                className="glow-btn flex items-center gap-2 rounded-xl px-5 py-2 text-sm font-semibold text-white"
-              >
-                <CheckCircle2 className="h-4 w-4" />
-                Save Review & Finalize
-              </button>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setReviewDetail(null)}
+                  className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={saveReview}
+                  className="glow-btn flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold text-white"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  Save Review & Finalize
+                </button>
+              </div>
             </div>
           </div>
         </div>

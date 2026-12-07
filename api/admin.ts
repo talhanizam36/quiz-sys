@@ -8,6 +8,7 @@ import students from './_handlers/admin/students.js';
 import results from './_handlers/admin/results.js';
 import resultById from './_handlers/admin/results/[id].js';
 import reviewResult from './_handlers/admin/results/[id]/review.js';
+import recheckResult from './_handlers/admin/results/[id]/recheck.js';
 import exportResults from './_handlers/admin/export.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -34,6 +35,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (segments[0] === 'results' && segments.length === 3 && segments[2] === 'review') {
     req.query.id = segments[1];
     return reviewResult(req, res);
+  }
+  if (segments[0] === 'results' && segments.length === 3 && segments[2] === 'recheck') {
+    req.query.id = segments[1];
+    return recheckResult(req, res);
   }
   if (segments[0] === 'export' && segments.length === 1) return exportResults(req, res);
 
