@@ -6,7 +6,7 @@ import { supabaseAdmin } from '../../../../_lib/supabaseAdmin.js';
 const reviewSchema = z.object({
   adjustments: z.array(
     z.object({
-      questionId: z.string().uuid(),
+      questionId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i),
       marksAwarded: z.number().min(0),
     })
   ),

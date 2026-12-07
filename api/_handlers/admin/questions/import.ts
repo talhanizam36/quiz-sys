@@ -18,7 +18,7 @@ const importRowSchema = z.object({
 });
 
 const bodySchema = z.object({
-  quizId: z.string().uuid(),
+  quizId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i),
   questions: z.array(importRowSchema).min(1),
 });
 
