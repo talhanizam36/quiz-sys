@@ -33,6 +33,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   ]);
 
   const ansMap = new Map((answers || []).map((a) => [a.question_id, a]));
+  const aiErrors: string[] = [];
 
   for (const q of questions || []) {
     if (q.question_type.startsWith('mcq')) continue;
@@ -77,9 +78,12 @@ Respond ONLY with valid JSON: {"marks": <number between 0 and ${qMarks}>, "feedb
             updated_at: new Date().toISOString(),
           })
           .eq('id', ans.id);
+      } else {
+        const errTxt = await aiRes.text().catch(() => '');
+        aiErrors.push(`Gemini ${aiRes.status}: ${errTxt.slice(0, 120)}`);
       }
-    } catch {
-      // Continue grading remaining questions
+    } catch (e: any) {
+      aiErrors.push(e?.message || 'AI request failed');
     }
   }
 
@@ -102,5 +106,5 @@ Respond ONLY with valid JSON: {"marks": <number between 0 and ${qMarks}>, "feedb
     .select('*')
     .single();
 
-  return res.status(200).json({ result: updated });
+  return res.status(200).json({ result: updated, aiErrors });
 }
