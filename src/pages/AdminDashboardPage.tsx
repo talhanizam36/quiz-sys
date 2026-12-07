@@ -122,6 +122,13 @@ export function AdminDashboardPage() {
   const [markOverrides, setMarkOverrides] = useState<Record<string, number>>({});
   const [feedbackOverrides, setFeedbackOverrides] = useState<Record<string, string>>({});
   const [selectedResultIds, setSelectedResultIds] = useState<string[]>([]);
+  const [emailPreviewModal, setEmailPreviewModal] = useState<{
+    resultId: string;
+    to: string;
+    subject: string;
+    body: string;
+  } | null>(null);
+  const [sendingEmail, setSendingEmail] = useState(false);
 
   const authHeaders = useCallback(
     () => ({
@@ -190,17 +197,50 @@ export function AdminDashboardPage() {
     });
   }, [navigate, loadAll]);
 
-  async function handleSendScoreEmail(resultId: string, studentEmail?: string) {
-    setActionError('');
-    const res = await fetch(`/api/admin/results/${resultId}/send-email`, {
-      method: 'POST',
-      headers: authHeaders(),
+  function openEmailPreview(r: any) {
+    const session = r.quiz_sessions;
+    const passMark = Number(session?.quizzes?.passing_percentage ?? 60);
+    const passed = Number(r.percentage) >= passMark;
+    const vars: Record<string, string> = {
+      student_name: session?.student_name || 'Student',
+      quiz_title: session?.quizzes?.title || 'Assessment',
+      obtained_marks: String(r.obtained_marks),
+      total_marks: String(r.total_marks),
+      percentage: String(r.percentage),
+      result: passed ? 'Pass' : 'Fail',
+      feedback: '(Included from instructor/AI notes)',
+    };
+    const render = (tpl: string) =>
+      tpl.replace(/\{\{(\w+)\}\}/g, (_, k) => (k in vars ? vars[k] : `{{${k}}}`));
+
+    setEmailPreviewModal({
+      resultId: r.id,
+      to: session?.normalized_email || '',
+      subject: render(settingsForm.email_subject),
+      body: render(settingsForm.email_body),
     });
-    const d = await res.json().catch(() => ({}));
-    if (res.ok) {
-      alert(`Score email sent to ${d.sentTo || studentEmail || 'student'}!`);
-    } else {
-      setActionError(d.error || 'Failed to send score email');
+  }
+
+  async function confirmSendScoreEmail() {
+    if (!emailPreviewModal || sendingEmail) return;
+    setSendingEmail(true);
+    setActionError('');
+    try {
+      const res = await fetch(`/api/admin/results/${emailPreviewModal.resultId}/send-email`, {
+        method: 'POST',
+        headers: authHeaders(),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok) {
+        const sentTo = d.sentTo || emailPreviewModal.to;
+        setEmailPreviewModal(null);
+        alert(`Score email sent to ${sentTo}!`);
+      } else {
+        setActionError(d.error || 'Failed to send score email');
+        setEmailPreviewModal(null);
+      }
+    } finally {
+      setSendingEmail(false);
     }
   }
 
@@ -1331,11 +1371,9 @@ export function AdminDashboardPage() {
                           View & Grade
                         </button>
                         <button
-                          onClick={() =>
-                            handleSendScoreEmail(r.id, r.quiz_sessions?.normalized_email)
-                          }
+                          onClick={() => openEmailPreview(r)}
                           className="rounded-full bg-[#dff164] px-3 py-1.5 text-xs font-semibold text-[#141414] hover:bg-[#cdde5c]"
-                          title="Send Score Email"
+                          title="Preview & Send Score Email"
                         >
                           Email
                         </button>
@@ -2093,6 +2131,45 @@ export function AdminDashboardPage() {
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Email Preview & Confirmation Modal */}
+      {emailPreviewModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+          <div className="gaming-card w-full max-w-lg rounded-2xl p-6 space-y-4">
+            <h2 className="text-xl font-bold text-[#141414]">Preview & Confirm Score Email</h2>
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs">
+              <div>
+                <span className="font-bold text-[#5c5c5c]">To:</span>{' '}
+                <span className="font-semibold text-[#141414]">{emailPreviewModal.to}</span>
+              </div>
+              <div>
+                <span className="font-bold text-[#5c5c5c]">Subject:</span>{' '}
+                <span className="font-semibold text-[#141414]">{emailPreviewModal.subject}</span>
+              </div>
+              <pre className="mt-2 whitespace-pre-wrap rounded-lg border border-slate-200 bg-white p-3 font-sans text-xs text-[#141414]">
+                {emailPreviewModal.body}
+              </pre>
+            </div>
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setEmailPreviewModal(null)}
+                className="rounded-full border border-slate-200 bg-white px-5 py-2 text-sm text-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={sendingEmail}
+                onClick={confirmSendScoreEmail}
+                className="glow-btn rounded-full px-5 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {sendingEmail ? 'Sending...' : 'Send Email Now'}
+              </button>
             </div>
           </div>
         </div>
