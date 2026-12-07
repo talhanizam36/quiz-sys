@@ -66,37 +66,43 @@ Return JSON only: {"marks":<number>,"feedback":"<1 short sentence>"}`;
   // 2. Automatic Fallback to Groq (console.groq.com - fast & free tier)
   const groqKey = process.env.GROQ_API_KEY;
   if (groqKey) {
-    try {
-      const resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${groqKey}`,
-        },
-        body: JSON.stringify({
-          model: 'llama-3.1-8b-instant',
-          messages: [{ role: 'user', content: prompt }],
-          max_tokens: 120,
-          temperature: 0,
-        }),
-      });
-      if (resp.ok) {
-        const data = await resp.json();
-        const raw = data?.choices?.[0]?.message?.content || '{}';
-        const match = raw.match(/\{[\s\S]*\}/);
-        const parsed = JSON.parse(match ? match[0] : raw);
-        return {
-          result: {
-            marks: Math.min(maxMarks, Math.max(0, Number(parsed.marks) || 0)),
-            feedback: String(parsed.feedback || ''),
-            provider: 'groq',
+    for (const model of [
+      'llama-3.3-70b-versatile',
+      'openai/gpt-oss-20b',
+      'meta-llama/llama-4-scout-17b-16e-instruct',
+    ]) {
+      try {
+        const resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${groqKey}`,
           },
-        };
+          body: JSON.stringify({
+            model,
+            messages: [{ role: 'user', content: prompt }],
+            max_tokens: 120,
+            temperature: 0,
+          }),
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          const raw = data?.choices?.[0]?.message?.content || '{}';
+          const match = raw.match(/\{[\s\S]*\}/);
+          const parsed = JSON.parse(match ? match[0] : raw);
+          return {
+            result: {
+              marks: Math.min(maxMarks, Math.max(0, Number(parsed.marks) || 0)),
+              feedback: String(parsed.feedback || ''),
+              provider: 'groq',
+            },
+          };
+        }
+        const txt = await resp.text().catch(() => '');
+        errors.push(`Groq(${model}) ${resp.status}: ${txt.slice(0, 80)}`);
+      } catch (e: any) {
+        errors.push(`Groq(${model}): ${e?.message || 'failed'}`);
       }
-      const txt = await resp.text().catch(() => '');
-      errors.push(`Groq ${resp.status}: ${txt.slice(0, 80)}`);
-    } catch (e: any) {
-      errors.push(`Groq: ${e?.message || 'failed'}`);
     }
   }
 
