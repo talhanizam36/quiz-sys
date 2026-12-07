@@ -1,4 +1,4 @@
-import { Code2, ShieldCheck, Sparkles, Zap } from 'lucide-react';
+import { Code2, Sparkles, Zap } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface NavbarProps {
@@ -40,21 +40,13 @@ export function Navbar({ studentName, isAdmin, onLogout }: NavbarProps) {
             </div>
           )}
 
-          {isAdmin ? (
+          {isAdmin && (
             <button
               onClick={onLogout}
               className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-slate-200 transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300"
             >
               Sign Out
             </button>
-          ) : (
-            <Link
-              to="/admin/login"
-              className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs font-semibold text-slate-300 transition hover:border-violet-500/40 hover:bg-violet-500/10 hover:text-white"
-            >
-              <ShieldCheck className="h-3.5 w-3.5 text-violet-400" />
-              <span>Instructor</span>
-            </Link>
           )}
         </div>
       </div>
