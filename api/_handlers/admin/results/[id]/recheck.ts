@@ -14,8 +14,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const id = typeof req.query.id === 'string' ? req.query.id : '';
   if (!id) return res.status(400).json({ error: 'Result ID required' });
 
-  if (!process.env.GEMINI_API_KEY && !process.env.GROK_API_KEY) {
-    return res.status(400).json({ error: 'Neither GEMINI_API_KEY nor GROK_API_KEY is configured.' });
+  if (!process.env.GEMINI_API_KEY && !process.env.GROQ_API_KEY && !process.env.GROK_API_KEY) {
+    return res.status(400).json({ error: 'No AI API key configured (GEMINI_API_KEY, GROQ_API_KEY, or GROK_API_KEY).' });
   }
 
   const { data: result } = await supabaseAdmin
