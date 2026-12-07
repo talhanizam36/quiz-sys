@@ -496,6 +496,10 @@ export function AdminDashboardPage() {
         headers: authHeaders(),
       });
       if (res.ok) {
+        const d = await res.json().catch(() => ({}));
+        if (Array.isArray(d.aiErrors) && d.aiErrors.length > 0) {
+          setActionError(`AI Notice: ${d.aiErrors[0]}`);
+        }
         await openReviewModal(reviewDetail.result.id);
         loadAll(token);
       } else {

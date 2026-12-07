@@ -53,19 +53,25 @@ ${ans.submitted_code.slice(0, 4000)}
 \`\`\`
 Respond ONLY with valid JSON: {"marks": <number between 0 and ${qMarks}>, "feedback": "<short 1-2 sentence review>"}`;
 
-      const aiRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${geminiKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { responseMimeType: 'application/json' },
-          }),
-        }
-      );
+      const models = ['gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+      let aiRes: Response | null = null;
+      for (const model of models) {
+        const resp = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { responseMimeType: 'application/json' },
+            }),
+          }
+        );
+        aiRes = resp;
+        if (resp.ok) break;
+      }
 
-      if (aiRes.ok) {
+      if (aiRes && aiRes.ok) {
         const aiData = await aiRes.json();
         const rawText = aiData?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
         const parsed = JSON.parse(rawText);
