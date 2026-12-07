@@ -6,8 +6,14 @@ import {
   BarChart3,
   BookOpen,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
   Download,
+  Edit3,
+  Eye,
   FileSpreadsheet,
+  Globe,
   Plus,
   Search,
   Trash2,
@@ -31,12 +37,14 @@ interface DashboardStats {
 export function AdminDashboardPage() {
   const navigate = useNavigate();
   const [token, setToken] = useState<string>('');
-  const [tab, setTab] = useState<'overview' | 'quizzes' | 'results'>('overview');
+  const [tab, setTab] = useState<'overview' | 'quizzes' | 'results' | 'students'>('overview');
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [recentSubmissions, setRecentSubmissions] = useState<any[]>([]);
   const [quizzes, setQuizzes] = useState<AdminQuiz[]>([]);
   const [results, setResults] = useState<any[]>([]);
+  const [sessions, setSessions] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [quizFilter, setQuizFilter] = useState<string>('all');
 
   const [showQuizModal, setShowQuizModal] = useState(false);
   const [quizForm, setQuizForm] = useState({
@@ -48,10 +56,15 @@ export function AdminDashboardPage() {
     duration_minutes: 30,
     passing_percentage: 60,
     status: 'draft' as QuizStatus,
+    start_at: '',
+    end_at: '',
+    randomize_questions: false,
+    randomize_options: false,
   });
 
   const [activeQuizForQuestions, setActiveQuizForQuestions] = useState<AdminQuiz | null>(null);
   const [quizQuestions, setQuizQuestions] = useState<AdminQuestion[]>([]);
+  const [editingQuestionId, setEditingQuestionId] = useState<string>('');
   const [qForm, setQForm] = useState({
     question_type: 'mcq_single' as QuestionType,
     title: '',
@@ -84,10 +97,11 @@ export function AdminDashboardPage() {
   const loadAll = useCallback(
     async (accessToken: string) => {
       const headers = { Authorization: `Bearer ${accessToken}` };
-      const [dashRes, quizRes, resRes] = await Promise.all([
+      const [dashRes, quizRes, resRes, stuRes] = await Promise.all([
         fetch('/api/admin/dashboard', { headers }),
         fetch('/api/admin/quizzes', { headers }),
         fetch('/api/admin/results', { headers }),
+        fetch('/api/admin/students', { headers }),
       ]);
       if (dashRes.status === 401 || dashRes.status === 403) {
         navigate('/admin/login');
@@ -105,6 +119,10 @@ export function AdminDashboardPage() {
       if (resRes.ok) {
         const r = await resRes.json();
         setResults(r.results || []);
+      }
+      if (stuRes.ok) {
+        const s = await stuRes.json();
+        setSessions(s.sessions || []);
       }
     },
     [navigate]
@@ -139,6 +157,10 @@ export function AdminDashboardPage() {
       duration_minutes: Number(quizForm.duration_minutes),
       passing_percentage: Number(quizForm.passing_percentage),
       status: quizForm.status,
+      start_at: quizForm.start_at ? new Date(quizForm.start_at).toISOString() : null,
+      end_at: quizForm.end_at ? new Date(quizForm.end_at).toISOString() : null,
+      randomize_questions: quizForm.randomize_questions,
+      randomize_options: quizForm.randomize_options,
     };
 
     const res = await fetch(url, {
@@ -152,6 +174,25 @@ export function AdminDashboardPage() {
     }
   }
 
+  async function handleTogglePublish(q: AdminQuiz) {
+    const nextStatus: QuizStatus = q.status === 'published' ? 'draft' : 'published';
+    const res = await fetch(`/api/admin/quizzes/${q.id}`, {
+      method: 'PUT',
+      headers: authHeaders(),
+      body: JSON.stringify({ status: nextStatus }),
+    });
+    if (res.ok) loadAll(token);
+  }
+
+  async function handleDuplicateQuiz(id: string) {
+    const res = await fetch('/api/admin/quizzes', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ duplicateFromId: id }),
+    });
+    if (res.ok) loadAll(token);
+  }
+
   async function handleDeleteQuiz(id: string) {
     if (!confirm('Delete this quiz and all its questions?')) return;
     const res = await fetch(`/api/admin/quizzes/${id}`, {
@@ -163,6 +204,7 @@ export function AdminDashboardPage() {
 
   async function openQuestionBuilder(quiz: AdminQuiz) {
     setActiveQuizForQuestions(quiz);
+    setEditingQuestionId('');
     setImportPreview([]);
     setImportErrors([]);
     const res = await fetch(`/api/admin/quizzes/${quiz.id}`, {
@@ -174,7 +216,24 @@ export function AdminDashboardPage() {
     }
   }
 
-  async function handleAddQuestion(e: React.FormEvent) {
+  function startEditQuestion(q: AdminQuestion) {
+    setEditingQuestionId(q.id);
+    setQForm({
+      question_type: q.question_type,
+      title: q.title,
+      description: q.description || '',
+      optionsText: Array.isArray(q.options) ? q.options.join('\n') : '',
+      correctAnswerText: Array.isArray(q.correct_answer)
+        ? q.correct_answer.join(', ')
+        : String(q.correct_answer || ''),
+      starter_code: q.starter_code || '',
+      programming_language: q.programming_language || 'html',
+      marks: Number(q.marks) || 1,
+      explanation: q.explanation || '',
+    });
+  }
+
+  async function handleSaveQuestion(e: React.FormEvent) {
     e.preventDefault();
     if (!activeQuizForQuestions) return;
     const options = qForm.optionsText
@@ -192,25 +251,29 @@ export function AdminDashboardPage() {
         .filter(Boolean);
     }
 
+    const payload = {
+      ...(editingQuestionId ? { id: editingQuestionId } : {}),
+      quiz_id: activeQuizForQuestions.id,
+      question_type: qForm.question_type,
+      title: qForm.title,
+      description: qForm.description,
+      options: qForm.question_type.startsWith('mcq') ? options : [],
+      correct_answer,
+      starter_code: qForm.starter_code,
+      programming_language: qForm.programming_language,
+      marks: Number(qForm.marks),
+      explanation: qForm.explanation,
+      display_order: editingQuestionId ? undefined : quizQuestions.length + 1,
+    };
+
     const res = await fetch('/api/admin/questions', {
-      method: 'POST',
+      method: editingQuestionId ? 'PUT' : 'POST',
       headers: authHeaders(),
-      body: JSON.stringify({
-        quiz_id: activeQuizForQuestions.id,
-        question_type: qForm.question_type,
-        title: qForm.title,
-        description: qForm.description,
-        options: qForm.question_type.startsWith('mcq') ? options : [],
-        correct_answer,
-        starter_code: qForm.starter_code,
-        programming_language: qForm.programming_language,
-        marks: Number(qForm.marks),
-        explanation: qForm.explanation,
-        display_order: quizQuestions.length + 1,
-      }),
+      body: JSON.stringify(payload),
     });
     if (res.ok) {
-      setQForm({ ...qForm, title: '', description: '' });
+      setEditingQuestionId('');
+      setQForm({ ...qForm, title: '', description: '', starter_code: '', explanation: '' });
       openQuestionBuilder(activeQuizForQuestions);
     }
   }
@@ -327,8 +390,8 @@ export function AdminDashboardPage() {
     }
   }
 
-  async function openReviewModal(resultId: string) {
-    const res = await fetch(`/api/admin/results/${resultId}`, {
+  async function openReviewModal(resultOrSessionId: string) {
+    const res = await fetch(`/api/admin/results/${resultOrSessionId}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (res.ok) {
@@ -376,13 +439,30 @@ export function AdminDashboardPage() {
   }
 
   const filteredResults = results.filter((r) => {
+    const matchesQuiz = quizFilter === 'all' || r.quiz_sessions?.quiz_id === quizFilter;
     const q = searchTerm.toLowerCase();
-    return (
+    const matchesSearch =
+      !q ||
       r.quiz_sessions?.student_name?.toLowerCase().includes(q) ||
       r.quiz_sessions?.normalized_email?.toLowerCase().includes(q) ||
-      r.quiz_sessions?.quizzes?.title?.toLowerCase().includes(q)
-    );
+      r.quiz_sessions?.quizzes?.title?.toLowerCase().includes(q);
+    return matchesQuiz && matchesSearch;
   });
+
+  const filteredSessions = sessions.filter((s) => {
+    const matchesQuiz = quizFilter === 'all' || s.quiz_id === quizFilter;
+    const q = searchTerm.toLowerCase();
+    const matchesSearch =
+      !q ||
+      s.student_name?.toLowerCase().includes(q) ||
+      s.normalized_email?.toLowerCase().includes(q) ||
+      s.quizzes?.title?.toLowerCase().includes(q);
+    return matchesQuiz && matchesSearch;
+  });
+
+  const currentReviewIdx = reviewDetail
+    ? filteredResults.findIndex((r) => r.id === reviewDetail.result.id)
+    : -1;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -395,15 +475,16 @@ export function AdminDashboardPage() {
               Instructor Command Center
             </h1>
             <p className="mt-1 text-sm text-slate-500">
-              Manage assessments, review practical code submissions, and export grades.
+              Manage assessments, inspect every student response, review code, and export grades.
             </p>
           </div>
 
-          <div className="flex gap-1.5 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+          <div className="flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
             {[
               { id: 'overview', label: 'Overview', icon: BarChart3 },
               { id: 'quizzes', label: 'Quizzes', icon: BookOpen },
-              { id: 'results', label: 'Results & Review', icon: Users },
+              { id: 'results', label: 'Responses & Review', icon: Eye },
+              { id: 'students', label: 'Students', icon: Users },
             ].map((item) => {
               const Icon = item.icon;
               return (
@@ -443,7 +524,15 @@ export function AdminDashboardPage() {
             </div>
 
             <div className="gaming-card rounded-2xl p-6">
-              <h2 className="mb-4 text-lg font-bold text-slate-900">Recent Submissions</h2>
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="text-lg font-bold text-slate-900">Recent Submissions</h2>
+                <button
+                  onClick={() => setTab('results')}
+                  className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                >
+                  View All Responses →
+                </button>
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
@@ -452,6 +541,7 @@ export function AdminDashboardPage() {
                       <th className="py-3">Email</th>
                       <th className="py-3">Quiz</th>
                       <th className="py-3">Status</th>
+                      <th className="py-3 text-right">Inspect</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -464,6 +554,16 @@ export function AdminDashboardPage() {
                           <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
                             {s.status}
                           </span>
+                        </td>
+                        <td className="py-3 text-right">
+                          {s.status === 'submitted' && (
+                            <button
+                              onClick={() => openReviewModal(s.id)}
+                              className="rounded-lg bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                            >
+                              View Answers
+                            </button>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -488,6 +588,10 @@ export function AdminDashboardPage() {
                     duration_minutes: 30,
                     passing_percentage: 60,
                     status: 'draft',
+                    start_at: '',
+                    end_at: '',
+                    randomize_questions: false,
+                    randomize_options: false,
                   });
                   setShowQuizModal(true);
                 }}
@@ -506,14 +610,23 @@ export function AdminDashboardPage() {
                       <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">
                         {q.category}
                       </span>
-                      <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium uppercase text-slate-600">
+                      <button
+                        onClick={() => handleTogglePublish(q)}
+                        title="Click to toggle Published/Draft"
+                        className={`flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold uppercase ${
+                          q.status === 'published'
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                            : 'border-slate-200 bg-slate-50 text-slate-600'
+                        }`}
+                      >
+                        <Globe className="h-3 w-3" />
                         {q.status}
-                      </span>
+                      </button>
                     </div>
                     <h3 className="mt-4 text-lg font-bold text-slate-900">{q.title}</h3>
                     <p className="mt-1 line-clamp-2 text-xs text-slate-500">{q.description}</p>
                     <p className="mt-3 text-xs font-medium text-slate-600">
-                      {q.duration_minutes} mins • {q.difficulty}
+                      {q.duration_minutes} mins • {q.difficulty} • Pass {q.passing_percentage}%
                     </p>
                   </div>
 
@@ -535,6 +648,10 @@ export function AdminDashboardPage() {
                           duration_minutes: q.duration_minutes,
                           passing_percentage: q.passing_percentage,
                           status: q.status,
+                          start_at: q.start_at ? q.start_at.slice(0, 16) : '',
+                          end_at: q.end_at ? q.end_at.slice(0, 16) : '',
+                          randomize_questions: q.randomize_questions,
+                          randomize_options: q.randomize_options,
                         });
                         setShowQuizModal(true);
                       }}
@@ -543,7 +660,15 @@ export function AdminDashboardPage() {
                       Edit
                     </button>
                     <button
+                      onClick={() => handleDuplicateQuiz(q.id)}
+                      title="Duplicate Quiz"
+                      className="rounded-lg border border-slate-200 px-2.5 py-2 text-xs text-slate-600 hover:bg-slate-50"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                    </button>
+                    <button
                       onClick={() => handleDeleteQuiz(q.id)}
+                      title="Delete Quiz"
                       className="rounded-lg border border-rose-200 px-2.5 py-2 text-xs text-rose-600 hover:bg-rose-50"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -558,15 +683,29 @@ export function AdminDashboardPage() {
         {tab === 'results' && (
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="relative w-full max-w-sm">
-                <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
-                <input
-                  type="text"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Search student name, email, or quiz..."
-                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none"
-                />
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="relative w-64">
+                  <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                  <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder="Search student or email..."
+                    className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <select
+                  value={quizFilter}
+                  onChange={(e) => setQuizFilter(e.target.value)}
+                  className="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none"
+                >
+                  <option value="all">All Quizzes</option>
+                  {quizzes.map((q) => (
+                    <option key={q.id} value={q.id}>
+                      {q.title}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="flex gap-2">
@@ -595,7 +734,7 @@ export function AdminDashboardPage() {
                     <th className="py-3">Quiz</th>
                     <th className="py-3">Score</th>
                     <th className="py-3">Status</th>
-                    <th className="py-3 text-right">Action</th>
+                    <th className="py-3 text-right">Complete Response</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -625,11 +764,105 @@ export function AdminDashboardPage() {
                           onClick={() => openReviewModal(r.id)}
                           className="rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
                         >
-                          Review
+                          View & Grade
                         </button>
                       </td>
                     </tr>
                   ))}
+                  {filteredResults.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-sm text-slate-500">
+                        No submissions found.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {tab === 'students' && (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="relative w-64">
+                <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Search student name or email..."
+                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+              <select
+                value={quizFilter}
+                onChange={(e) => setQuizFilter(e.target.value)}
+                className="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none"
+              >
+                <option value="all">All Quizzes</option>
+                {quizzes.map((q) => (
+                  <option key={q.id} value={q.id}>
+                    {q.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="gaming-card overflow-x-auto rounded-2xl p-6">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                  <tr>
+                    <th className="py-3">Student</th>
+                    <th className="py-3">Quiz</th>
+                    <th className="py-3">Attempt Status</th>
+                    <th className="py-3">Started</th>
+                    <th className="py-3 text-right">Response</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredSessions.map((s) => (
+                    <tr key={s.id}>
+                      <td className="py-3.5">
+                        <div className="font-medium text-slate-900">{s.student_name}</div>
+                        <div className="text-xs text-slate-500">{s.normalized_email}</div>
+                      </td>
+                      <td className="py-3.5 text-slate-700">{s.quizzes?.title}</td>
+                      <td className="py-3.5">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                            s.status === 'submitted'
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-amber-50 text-amber-700'
+                          }`}
+                        >
+                          {s.status}
+                        </span>
+                      </td>
+                      <td className="py-3.5 text-xs text-slate-500">
+                        {new Date(s.started_at).toLocaleString()}
+                      </td>
+                      <td className="py-3.5 text-right">
+                        {s.status === 'submitted' ? (
+                          <button
+                            onClick={() => openReviewModal(s.id)}
+                            className="rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                          >
+                            View Answers
+                          </button>
+                        ) : (
+                          <span className="text-xs text-slate-400">In progress</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  {filteredSessions.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-sm text-slate-500">
+                        No student attempts found.
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -679,20 +912,55 @@ export function AdminDashboardPage() {
                 <option value="Intermediate">Intermediate</option>
                 <option value="Advanced">Advanced</option>
               </select>
-              <input
-                type="number"
-                min={1}
-                value={quizForm.duration_minutes}
-                onChange={(e) =>
-                  setQuizForm({ ...quizForm, duration_minutes: Number(e.target.value) })
-                }
-                placeholder="Duration (mins)"
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900"
-              />
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-slate-500">Duration (mins)</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={quizForm.duration_minutes}
+                  onChange={(e) =>
+                    setQuizForm({ ...quizForm, duration_minutes: Number(e.target.value) })
+                  }
+                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm text-slate-900"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-slate-500">Passing %</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={quizForm.passing_percentage}
+                  onChange={(e) =>
+                    setQuizForm({ ...quizForm, passing_percentage: Number(e.target.value) })
+                  }
+                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm text-slate-900"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-slate-500">Start At (optional)</label>
+                <input
+                  type="datetime-local"
+                  value={quizForm.start_at}
+                  onChange={(e) => setQuizForm({ ...quizForm, start_at: e.target.value })}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-slate-500">End At (optional)</label>
+                <input
+                  type="datetime-local"
+                  value={quizForm.end_at}
+                  onChange={(e) => setQuizForm({ ...quizForm, end_at: e.target.value })}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                />
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-4">
               <select
                 value={quizForm.status}
                 onChange={(e) => setQuizForm({ ...quizForm, status: e.target.value as QuizStatus })}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900"
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm text-slate-900"
               >
                 <option value="draft">Draft</option>
                 <option value="published">Published</option>
@@ -700,6 +968,26 @@ export function AdminDashboardPage() {
                 <option value="closed">Closed</option>
                 <option value="archived">Archived</option>
               </select>
+              <label className="flex items-center gap-2 text-xs text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={quizForm.randomize_questions}
+                  onChange={(e) =>
+                    setQuizForm({ ...quizForm, randomize_questions: e.target.checked })
+                  }
+                />
+                Randomize Questions
+              </label>
+              <label className="flex items-center gap-2 text-xs text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={quizForm.randomize_options}
+                  onChange={(e) =>
+                    setQuizForm({ ...quizForm, randomize_options: e.target.checked })
+                  }
+                />
+                Randomize Options
+              </label>
             </div>
             <div className="flex justify-end gap-3 pt-2">
               <button
@@ -781,9 +1069,25 @@ export function AdminDashboardPage() {
               )}
             </div>
 
-            {/* Manual Question Form */}
-            <form onSubmit={handleAddQuestion} className="mb-6 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <div className="text-sm font-semibold text-slate-900">Add Question Manually</div>
+            {/* Add / Edit Question Form */}
+            <form onSubmit={handleSaveQuestion} className="mb-6 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div className="flex items-center justify-between">
+                <div className="text-sm font-semibold text-slate-900">
+                  {editingQuestionId ? 'Edit Question' : 'Add Question Manually'}
+                </div>
+                {editingQuestionId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingQuestionId('');
+                      setQForm({ ...qForm, title: '', description: '', starter_code: '' });
+                    }}
+                    className="text-xs text-slate-500 hover:text-slate-800"
+                  >
+                    Cancel Edit
+                  </button>
+                )}
+              </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <select
                   value={qForm.question_type}
@@ -850,7 +1154,7 @@ export function AdminDashboardPage() {
                 />
               )}
               <button type="submit" className="glow-btn rounded-lg px-4 py-2 text-xs font-semibold text-white">
-                Add Question
+                {editingQuestionId ? 'Update Question' : 'Add Question'}
               </button>
             </form>
 
@@ -868,12 +1172,22 @@ export function AdminDashboardPage() {
                       {q.question_type} • {q.marks}m
                     </span>
                   </div>
-                  <button
-                    onClick={() => handleDeleteQuestion(q.id)}
-                    className="text-rose-500 hover:text-rose-700"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => startEditQuestion(q)}
+                      className="text-indigo-600 hover:text-indigo-800"
+                      title="Edit Question"
+                    >
+                      <Edit3 className="h-4 w-4" />
+                    </button>
+                    <button
+                      onClick={() => handleDeleteQuestion(q.id)}
+                      className="text-rose-500 hover:text-rose-700"
+                      title="Delete Question"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -881,26 +1195,48 @@ export function AdminDashboardPage() {
         </div>
       )}
 
-      {/* Submission Review Modal */}
+      {/* Google Forms-style Individual Submission Review Modal */}
       {reviewDetail && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-sm">
           <div className="gaming-card mx-auto my-8 max-w-4xl rounded-2xl p-6">
-            <div className="mb-6 flex items-center justify-between border-b border-slate-200 pb-4">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
               <div>
                 <h2 className="text-xl font-bold text-slate-900">
-                  Submission Review: {reviewDetail.result.quiz_sessions?.student_name}
+                  {reviewDetail.result.quiz_sessions?.student_name}
                 </h2>
                 <p className="text-xs text-slate-500">
                   {reviewDetail.result.quiz_sessions?.normalized_email} •{' '}
-                  {reviewDetail.result.quiz_sessions?.quizzes?.title}
+                  {reviewDetail.result.quiz_sessions?.quizzes?.title} •{' '}
+                  <span className="font-semibold text-indigo-700">
+                    {reviewDetail.result.obtained_marks} / {reviewDetail.result.total_marks} (
+                    {reviewDetail.result.percentage}%)
+                  </span>
                 </p>
               </div>
-              <button
-                onClick={() => setReviewDetail(null)}
-                className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700"
-              >
-                Close
-              </button>
+              <div className="flex items-center gap-2">
+                {currentReviewIdx > 0 && (
+                  <button
+                    onClick={() => openReviewModal(filteredResults[currentReviewIdx - 1].id)}
+                    className="flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" /> Prev
+                  </button>
+                )}
+                {currentReviewIdx >= 0 && currentReviewIdx < filteredResults.length - 1 && (
+                  <button
+                    onClick={() => openReviewModal(filteredResults[currentReviewIdx + 1].id)}
+                    className="flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
+                  >
+                    Next <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                <button
+                  onClick={() => setReviewDetail(null)}
+                  className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700"
+                >
+                  Close
+                </button>
+              </div>
             </div>
 
             <div className="space-y-5">
@@ -908,11 +1244,16 @@ export function AdminDashboardPage() {
                 const ans = reviewDetail.answers.find((a) => a.question_id === q.id);
                 return (
                   <div key={q.id} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                    <div className="flex items-center justify-between">
-                      <div className="text-sm font-bold text-slate-900">
-                        #{idx + 1} {q.title}
+                    <div className="flex items-center justify-between gap-4">
+                      <div>
+                        <span className="mr-2 rounded bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase text-indigo-700">
+                          {q.question_type}
+                        </span>
+                        <span className="text-sm font-bold text-slate-900">
+                          #{idx + 1} {q.title}
+                        </span>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 shrink-0">
                         <span className="text-xs text-slate-500">Marks (max {q.marks}):</span>
                         <input
                           type="number"
@@ -932,19 +1273,40 @@ export function AdminDashboardPage() {
                     </div>
 
                     {q.question_type.startsWith('mcq') ? (
-                      <div className="mt-2 text-xs text-slate-700">
-                        <div>
-                          Student Answer:{' '}
-                          <span className="font-semibold text-indigo-700">
-                            {JSON.stringify(ans?.selected_answer ?? 'No answer')}
-                          </span>
-                        </div>
-                        <div>
-                          Correct Answer:{' '}
-                          <span className="font-semibold text-emerald-700">
-                            {JSON.stringify(q.correct_answer)}
-                          </span>
-                        </div>
+                      <div className="mt-3 space-y-1.5">
+                        {(q.options || []).map((opt) => {
+                          const isSelected = Array.isArray(ans?.selected_answer)
+                            ? ans.selected_answer.includes(opt)
+                            : ans?.selected_answer === opt;
+                          const isCorrect = Array.isArray(q.correct_answer)
+                            ? q.correct_answer.includes(opt)
+                            : q.correct_answer === opt;
+                          return (
+                            <div
+                              key={opt}
+                              className={`flex items-center justify-between rounded-lg border px-3 py-2 text-xs ${
+                                isSelected && isCorrect
+                                  ? 'border-emerald-300 bg-emerald-50 text-emerald-900 font-semibold'
+                                  : isSelected && !isCorrect
+                                    ? 'border-rose-300 bg-rose-50 text-rose-900 font-semibold'
+                                    : isCorrect
+                                      ? 'border-emerald-200 bg-white text-emerald-700'
+                                      : 'border-slate-200 bg-white text-slate-600'
+                              }`}
+                            >
+                              <span>{opt}</span>
+                              <span>
+                                {isSelected && isCorrect
+                                  ? 'Selected (Correct)'
+                                  : isSelected
+                                    ? 'Selected (Wrong)'
+                                    : isCorrect
+                                      ? 'Correct Answer'
+                                      : ''}
+                              </span>
+                            </div>
+                          );
+                        })}
                       </div>
                     ) : (
                       <div className="mt-3 space-y-3">

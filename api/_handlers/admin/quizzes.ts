@@ -32,6 +32,42 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (req.method === 'POST') {
+    if (req.body?.duplicateFromId) {
+      const sourceId = String(req.body.duplicateFromId);
+      const { data: srcQuiz, error: srcErr } = await supabaseAdmin
+        .from('quizzes')
+        .select('*')
+        .eq('id', sourceId)
+        .single();
+      if (srcErr || !srcQuiz) return res.status(404).json({ error: 'Source quiz not found' });
+
+      const { id: _id, created_at: _ca, updated_at: _ua, ...restQuiz } = srcQuiz;
+      const { data: newQuiz, error: insErr } = await supabaseAdmin
+        .from('quizzes')
+        .insert({
+          ...restQuiz,
+          title: `${srcQuiz.title} (Copy)`,
+          status: 'draft',
+          created_by: admin.id,
+        })
+        .select('*')
+        .single();
+      if (insErr || !newQuiz) return res.status(500).json({ error: insErr?.message || 'Duplicate failed' });
+
+      const { data: srcQuestions } = await supabaseAdmin
+        .from('questions')
+        .select('*')
+        .eq('quiz_id', sourceId);
+      if (srcQuestions && srcQuestions.length > 0) {
+        const cloned = srcQuestions.map(({ id: _qid, created_at: _qca, ...q }) => ({
+          ...q,
+          quiz_id: newQuiz.id,
+        }));
+        await supabaseAdmin.from('questions').insert(cloned);
+      }
+      return res.status(201).json({ quiz: newQuiz });
+    }
+
     const parsed = quizSchema.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({ error: 'Invalid quiz data', details: parsed.error.flatten() });
