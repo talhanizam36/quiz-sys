@@ -51,8 +51,13 @@ export function CodeEditorPanel({
           {!readOnly && (
             <button
               type="button"
-              onClick={() => onChange(starterCode)}
-              className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+              onClick={() => {
+                if (code !== starterCode && !confirm('Reset your code back to the starter template?')) {
+                  return;
+                }
+                onChange(starterCode);
+              }}
+              className="flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
             >
               <RotateCcw className="h-3 w-3" />
               Reset

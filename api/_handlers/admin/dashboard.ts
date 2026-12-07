@@ -28,7 +28,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .from('quiz_results')
       .select('*', { count: 'exact', head: true })
       .eq('evaluation_status', 'pending_review'),
-    supabaseAdmin.from('quiz_results').select('percentage'),
+    supabaseAdmin
+      .from('quiz_results')
+      .select('percentage, total_marks, evaluation_status'),
     supabaseAdmin
       .from('quiz_sessions')
       .select('id, student_name, normalized_email, status, submitted_at, created_at, quizzes(title)')
@@ -41,7 +43,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     .select('normalized_email');
   const totalStudents = new Set((uniqueEmails || []).map((r) => r.normalized_email)).size;
 
-  const percentages = (results || []).map((r) => Number(r.percentage) || 0);
+  const validResults = (results || []).filter((r: any) => Number(r.total_marks) > 0);
+  const percentages = validResults.map((r: any) => Number(r.percentage) || 0);
   const averageScore =
     percentages.length > 0
       ? Number((percentages.reduce((a, b) => a + b, 0) / percentages.length).toFixed(1))

@@ -174,8 +174,8 @@ export function StudentAccessPage() {
         <Navbar />
         <main className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
           <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-            {/* Left Dark Clozly Frame Showcase */}
-            <div className="clozly-frame p-8 lg:col-span-7">
+            {/* Left Dark Clozly Frame Showcase (second on mobile so form is above the fold) */}
+            <div className="clozly-frame order-2 p-6 sm:p-8 lg:order-1 lg:col-span-7">
               <div className="inline-flex items-center gap-2 rounded-full bg-[#dff164] px-3.5 py-1 text-xs font-bold text-[#141414]">
                 <Gamepad2 className="h-3.5 w-3.5" />
                 <span>DevQuest Arena</span>
@@ -192,7 +192,7 @@ export function StudentAccessPage() {
                 {[
                   { icon: Code2, title: 'Live Sandbox', desc: 'Isolated preview', bg: 'bg-[#dff164] text-[#141414]' },
                   { icon: Clock, title: 'Auto-Saved', desc: 'Resume on refresh', bg: 'bg-[#b9d6ef] text-[#141414]' },
-                  { icon: Trophy, title: 'One Attempt', desc: 'Verified by email', bg: 'bg-[#222223] text-[#f3f3f1]' },
+                  { icon: Trophy, title: 'One Attempt', desc: 'Email-based access', bg: 'bg-[#222223] text-[#f3f3f1]' },
                 ].map((item) => {
                   const Icon = item.icon;
                   return (
@@ -206,8 +206,8 @@ export function StudentAccessPage() {
               </div>
             </div>
 
-            {/* Right Clozly Card */}
-            <div className="lg:col-span-5">
+            {/* Right Clozly Card (first on mobile) */}
+            <div className="order-1 lg:order-2 lg:col-span-5">
               {step === 'password' ? (
                 <div className="gaming-card p-8">
                   <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#dff164] text-[#141414]">
@@ -466,11 +466,12 @@ export function StudentAccessPage() {
         <div className="mx-auto max-w-[1200px]">
           {/* Page Header (.phead) */}
           <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-            <div>
+            <div className="min-w-0">
               <h1 className="text-3xl font-semibold tracking-tight text-[#141414]">Assessments</h1>
-              <p className="mt-0.5 text-sm text-[#5c5c5c]">
-                {availableCount} available · {completedCount} completed · {email}
+              <p className="mt-0.5 truncate text-sm text-[#5c5c5c]">
+                {studentName} · {availableCount} available · {completedCount} completed
               </p>
+              <p className="truncate text-xs text-[#5c5c5c]/80">{email}</p>
             </div>
             <input
               type="text"
@@ -561,33 +562,34 @@ export function StudentAccessPage() {
                     return (
                       <li
                         key={quiz.id}
-                        className="flex flex-wrap items-center justify-between gap-3 py-3.5"
+                        className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
                       >
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <div className="flex items-start gap-3 min-w-0 flex-1 sm:items-center">
                           <div
-                            className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[7px] border ${
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
                               isCompleted
-                                ? 'border-[#141414] bg-[#dff164] text-[#141414]'
-                                : 'border-[#141414]/25 bg-white'
+                                ? 'bg-[#dff164] text-[#141414]'
+                                : 'bg-[#f1f1f1] text-[#141414]'
                             }`}
                           >
-                            {isCompleted && <Check className="h-3.5 w-3.5 stroke-[3]" />}
+                            {isCompleted ? (
+                              <Check className="h-4 w-4 stroke-[2.5]" />
+                            ) : (
+                              <Code2 className="h-4 w-4" />
+                            )}
                           </div>
 
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[#f1f1f1] text-[#141414]">
-                            <FileQuestion className="h-4 w-4" />
-                          </div>
-
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1">
                             <div
-                              className={`truncate text-sm font-semibold ${
+                              className={`line-clamp-2 text-sm font-semibold leading-snug ${
                                 isCompleted ? 'line-through text-[#5c5c5c]' : 'text-[#141414]'
                               }`}
                             >
                               {quiz.title}
                             </div>
-                            <div className="text-xs text-[#5c5c5c]">
-                              {quiz.category} · {quiz.question_count} Questions ·{' '}
+                            <div className="mt-0.5 text-xs text-[#5c5c5c]">
+                              {quiz.category} · {quiz.question_count}{' '}
+                              {quiz.question_count === 1 ? 'question' : 'questions'} ·{' '}
                               {quiz.duration_minutes} mins
                             </div>
                           </div>

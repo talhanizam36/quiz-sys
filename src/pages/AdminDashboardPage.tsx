@@ -238,6 +238,23 @@ export function AdminDashboardPage() {
     }
   }
 
+  async function handleVoidAttempt(sessionId: string, studentName: string) {
+    if (!confirm(`Void and remove the attempt for "${studentName}"? This will allow them to retake the quiz.`)) {
+      return;
+    }
+    setActionError('');
+    const res = await fetch(`/api/admin/students?sessionId=${encodeURIComponent(sessionId)}`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    });
+    if (res.ok) {
+      loadAll(token);
+    } else {
+      const d = await res.json().catch(() => ({}));
+      setActionError(d.error || 'Failed to void attempt');
+    }
+  }
+
   async function openQuestionBuilder(quiz: AdminQuiz) {
     setActiveQuizForQuestions(quiz);
     setEditingQuestionId('');
@@ -622,7 +639,7 @@ export function AdminDashboardPage() {
                 >
                   <div className="truncate text-sm font-semibold">{s.student_name}</div>
                   <div className="mt-0.5 truncate text-[11px] opacity-75">
-                    {s.quizzes?.title} · {s.status}
+                    {s.quizzes?.title} · {formatStatusLabel(s.status)}
                   </div>
                 </button>
               );
@@ -649,7 +666,7 @@ export function AdminDashboardPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 lg:hidden">
+          <div className="flex w-full flex-wrap items-center gap-1.5 lg:hidden">
             {[
               { id: 'overview', label: 'Overview' },
               { id: 'quizzes', label: 'Quizzes' },
@@ -739,8 +756,11 @@ export function AdminDashboardPage() {
                     View All Responses →
                   </button>
                 </div>
+                <div className="mb-2 text-[11px] text-[#5c5c5c] sm:hidden">
+                  Swipe table horizontally →
+                </div>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
+                  <table className="w-full min-w-[580px] text-left text-sm">
                     <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                       <tr>
                         <th className="py-3">Student</th>
@@ -754,11 +774,11 @@ export function AdminDashboardPage() {
                       {recentSubmissions.map((s) => (
                         <tr key={s.id}>
                           <td className="py-3 font-medium text-slate-900">{s.student_name}</td>
-                          <td className="py-3 text-slate-500">{s.normalized_email}</td>
-                          <td className="py-3 text-slate-700">{s.quizzes?.title}</td>
-                          <td className="py-3">
+                          <td className="py-3 max-w-[180px] truncate text-slate-500">{s.normalized_email}</td>
+                          <td className="py-3 max-w-[180px] truncate text-slate-700">{s.quizzes?.title}</td>
+                          <td className="py-3 whitespace-nowrap">
                             <span className="rounded-full bg-[#dff164] px-2.5 py-0.5 text-xs font-semibold text-[#141414]">
-                              {s.status}
+                              {formatStatusLabel(s.status)}
                             </span>
                           </td>
                           <td className="py-3 text-right">
@@ -890,8 +910,11 @@ export function AdminDashboardPage() {
                     <h3 className="mt-4 text-lg font-bold text-slate-900">{q.title}</h3>
                     <p className="mt-1 line-clamp-2 text-xs text-slate-500">{q.description}</p>
                     <p className="mt-3 text-xs font-medium text-slate-600">
-                      {(q as any).questions?.[0]?.count ?? 0} Qs • {q.duration_minutes} mins •{' '}
-                      {q.difficulty} • Pass {q.passing_percentage}%
+                      {(() => {
+                        const qc = (q as any).questions?.[0]?.count ?? 0;
+                        return `${qc} ${qc === 1 ? 'question' : 'questions'}`;
+                      })()}{' '}
+                      · {q.duration_minutes} mins · {q.difficulty} · Pass {q.passing_percentage}%
                     </p>
                     {(q.start_at || q.end_at) && (
                       <p className="mt-1.5 text-[11px] text-[#141414] font-medium">
@@ -999,7 +1022,10 @@ export function AdminDashboardPage() {
             </div>
 
             <div className="gaming-card overflow-x-auto rounded-2xl p-6">
-              <table className="w-full text-left text-sm">
+              <div className="mb-2 text-[11px] text-[#5c5c5c] sm:hidden">
+                Swipe table horizontally →
+              </div>
+              <table className="w-full min-w-[600px] text-left text-sm">
                 <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                   <tr>
                     <th className="py-3">Student</th>
@@ -1082,7 +1108,10 @@ export function AdminDashboardPage() {
             </div>
 
             <div className="gaming-card overflow-x-auto rounded-2xl p-6">
-              <table className="w-full text-left text-sm">
+              <div className="mb-2 text-[11px] text-[#5c5c5c] sm:hidden">
+                Swipe table horizontally →
+              </div>
+              <table className="w-full min-w-[600px] text-left text-sm">
                 <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                   <tr>
                     <th className="py-3">Student</th>
@@ -1114,7 +1143,7 @@ export function AdminDashboardPage() {
                       <td className="py-3.5 text-xs text-slate-500">
                         {new Date(s.started_at).toLocaleString()}
                       </td>
-                      <td className="py-3.5 text-right">
+                      <td className="py-3.5 text-right whitespace-nowrap space-x-2">
                         {s.status === 'submitted' ? (
                           <button
                             onClick={() => openReviewModal(s.id)}
@@ -1125,6 +1154,13 @@ export function AdminDashboardPage() {
                         ) : (
                           <span className="text-xs text-slate-400">In progress</span>
                         )}
+                        <button
+                          onClick={() => handleVoidAttempt(s.id, s.student_name)}
+                          className="rounded-full border border-[#a8372b]/25 px-3 py-1.5 text-xs font-semibold text-[#a8372b] hover:bg-[#a8372b]/10"
+                          title="Void / Delete attempt"
+                        >
+                          Void
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -1153,38 +1189,50 @@ export function AdminDashboardPage() {
             <h2 className="text-xl font-bold text-slate-900">
               {quizForm.id ? 'Edit Quiz' : 'Create New Quiz'}
             </h2>
-            <input
-              required
-              value={quizForm.title}
-              onChange={(e) => setQuizForm({ ...quizForm, title: e.target.value })}
-              placeholder="Quiz Title"
-              className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900"
-            />
-            <textarea
-              value={quizForm.description}
-              onChange={(e) => setQuizForm({ ...quizForm, description: e.target.value })}
-              placeholder="Description"
-              rows={2}
-              className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900"
-            />
-            <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-slate-500">Quiz Title</label>
               <input
-                value={quizForm.category}
-                onChange={(e) => setQuizForm({ ...quizForm, category: e.target.value })}
-                placeholder="Category"
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900"
+                required
+                value={quizForm.title}
+                onChange={(e) => setQuizForm({ ...quizForm, title: e.target.value })}
+                placeholder="e.g. Modern HTML5 & CSS3"
+                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900"
               />
-              <select
-                value={quizForm.difficulty}
-                onChange={(e) =>
-                  setQuizForm({ ...quizForm, difficulty: e.target.value as QuizDifficulty })
-                }
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900"
-              >
-                <option value="Beginner">Beginner</option>
-                <option value="Intermediate">Intermediate</option>
-                <option value="Advanced">Advanced</option>
-              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-slate-500">Description</label>
+              <textarea
+                value={quizForm.description}
+                onChange={(e) => setQuizForm({ ...quizForm, description: e.target.value })}
+                placeholder="Brief instructions or topics covered"
+                rows={2}
+                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-slate-500">Category</label>
+                <input
+                  value={quizForm.category}
+                  onChange={(e) => setQuizForm({ ...quizForm, category: e.target.value })}
+                  placeholder="Category"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm text-slate-900"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-slate-500">Difficulty</label>
+                <select
+                  value={quizForm.difficulty}
+                  onChange={(e) =>
+                    setQuizForm({ ...quizForm, difficulty: e.target.value as QuizDifficulty })
+                  }
+                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm text-slate-900"
+                >
+                  <option value="Beginner">Beginner</option>
+                  <option value="Intermediate">Intermediate</option>
+                  <option value="Advanced">Advanced</option>
+                </select>
+              </div>
               <div>
                 <label className="mb-1 block text-[11px] font-medium text-slate-500">Duration (mins)</label>
                 <input
