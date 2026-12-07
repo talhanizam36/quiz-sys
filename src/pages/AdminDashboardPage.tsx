@@ -49,6 +49,9 @@ export function AdminDashboardPage() {
     smtp_user: '',
     smtp_pass: '',
     enable_email_otp: 'false',
+    email_subject: 'Your {{quiz_title}} Assessment Result',
+    email_body:
+      'Hi {{student_name}},\n\nYour assessment "{{quiz_title}}" has been reviewed.\n\nScore: {{obtained_marks}} / {{total_marks}} ({{percentage}}%)\nResult: {{result}}\n\nInstructor Notes:\n{{feedback}}\n\nBest regards,\nDevQuest.arena',
   });
   const [settingsConfigured, setSettingsConfigured] = useState<Record<string, boolean>>({});
   const [savingSettings, setSavingSettings] = useState(false);
@@ -167,6 +170,8 @@ export function AdminDashboardPage() {
           smtp_port: st.settings?.smtp_port || '465',
           smtp_user: st.settings?.smtp_user || '',
           enable_email_otp: st.settings?.enable_email_otp || 'false',
+          email_subject: st.settings?.email_subject || prev.email_subject,
+          email_body: st.settings?.email_body || prev.email_body,
         }));
         setSettingsConfigured(st.configured || {});
       }
@@ -184,6 +189,20 @@ export function AdminDashboardPage() {
       loadAll(data.session.access_token);
     });
   }, [navigate, loadAll]);
+
+  async function handleSendScoreEmail(resultId: string, studentEmail?: string) {
+    setActionError('');
+    const res = await fetch(`/api/admin/results/${resultId}/send-email`, {
+      method: 'POST',
+      headers: authHeaders(),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (res.ok) {
+      alert(`Score email sent to ${d.sentTo || studentEmail || 'student'}!`);
+    } else {
+      setActionError(d.error || 'Failed to send score email');
+    }
+  }
 
   async function handleSaveSettings(e: React.FormEvent) {
     e.preventDefault();
@@ -1304,12 +1323,21 @@ export function AdminDashboardPage() {
                             {formatStatusLabel(r.evaluation_status)}
                           </span>
                         </td>
-                      <td className="py-3.5 text-right">
+                      <td className="py-3.5 text-right whitespace-nowrap space-x-2">
                         <button
                           onClick={() => openReviewModal(r.id)}
                           className="rounded-full bg-[#141414] px-3.5 py-1.5 text-xs font-semibold text-[#f6f6f3] hover:bg-[#2b2b2b]"
                         >
                           View & Grade
+                        </button>
+                        <button
+                          onClick={() =>
+                            handleSendScoreEmail(r.id, r.quiz_sessions?.normalized_email)
+                          }
+                          className="rounded-full bg-[#dff164] px-3 py-1.5 text-xs font-semibold text-[#141414] hover:bg-[#cdde5c]"
+                          title="Send Score Email"
+                        >
+                          Email
                         </button>
                       </td>
                     </tr>
@@ -1570,6 +1598,58 @@ export function AdminDashboardPage() {
                 />
                 Enable Email OTP Verification for Students
               </label>
+            </div>
+
+            <div className="gaming-card rounded-2xl p-6 space-y-4">
+              <h2 className="text-lg font-bold text-[#141414]">Score Email Template</h2>
+              <p className="text-xs text-[#5c5c5c]">
+                Available variables:{' '}
+                <code className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px]">
+                  {'{{student_name}}'}
+                </code>{' '}
+                <code className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px]">
+                  {'{{quiz_title}}'}
+                </code>{' '}
+                <code className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px]">
+                  {'{{obtained_marks}}'}
+                </code>{' '}
+                <code className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px]">
+                  {'{{total_marks}}'}
+                </code>{' '}
+                <code className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px]">
+                  {'{{percentage}}'}
+                </code>{' '}
+                <code className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px]">
+                  {'{{result}}'}
+                </code>{' '}
+                <code className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px]">
+                  {'{{feedback}}'}
+                </code>
+              </p>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#5c5c5c]">
+                  Email Subject
+                </label>
+                <input
+                  type="text"
+                  value={settingsForm.email_subject}
+                  onChange={(e) =>
+                    setSettingsForm({ ...settingsForm, email_subject: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-[#141414]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#5c5c5c]">Email Body</label>
+                <textarea
+                  rows={7}
+                  value={settingsForm.email_body}
+                  onChange={(e) =>
+                    setSettingsForm({ ...settingsForm, email_body: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 font-mono text-xs text-[#141414]"
+                />
+              </div>
             </div>
 
             <button

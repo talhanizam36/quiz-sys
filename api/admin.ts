@@ -9,6 +9,7 @@ import results from './_handlers/admin/results.js';
 import resultById from './_handlers/admin/results/[id].js';
 import reviewResult from './_handlers/admin/results/[id]/review.js';
 import recheckResult from './_handlers/admin/results/[id]/recheck.js';
+import sendScoreEmail from './_handlers/admin/results/[id]/send-email.js';
 import exportResults from './_handlers/admin/export.js';
 import settingsHandler from './_handlers/admin/settings.js';
 
@@ -40,6 +41,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (segments[0] === 'results' && segments.length === 3 && segments[2] === 'recheck') {
     req.query.id = segments[1];
     return recheckResult(req, res);
+  }
+  if (segments[0] === 'results' && segments.length === 3 && segments[2] === 'send-email') {
+    req.query.id = segments[1];
+    return sendScoreEmail(req, res);
   }
   if (segments[0] === 'export' && segments.length === 1) return exportResults(req, res);
   if (segments[0] === 'settings' && segments.length === 1) return settingsHandler(req, res);

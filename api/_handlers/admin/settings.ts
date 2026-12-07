@@ -3,7 +3,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { requireAdmin } from '../../_lib/adminAuth.js';
 import { supabaseAdmin } from '../../_lib/supabaseAdmin.js';
 
-const PUBLIC_KEYS = ['smtp_host', 'smtp_port', 'smtp_user', 'enable_email_otp'];
+const PUBLIC_KEYS = ['smtp_host', 'smtp_port', 'smtp_user', 'enable_email_otp', 'email_subject', 'email_body'];
 const SECRET_KEYS = ['student_access_password_hash', 'gemini_api_key', 'groq_api_key', 'smtp_pass'];
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
