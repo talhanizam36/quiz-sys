@@ -21,7 +21,6 @@ import {
   Users,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { Navbar } from '../components/Navbar';
 import { SandboxedPreview } from '../components/SandboxedPreview';
 import type { AdminQuestion, AdminQuiz, QuestionType, QuizDifficulty, QuizStatus } from '../types/quiz';
 
@@ -498,21 +497,28 @@ export function AdminDashboardPage() {
     : -1;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <Navbar isAdmin onLogout={handleLogout} />
-
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
-              Instructor Command Center
-            </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Manage assessments, inspect every student response, review code, and export grades.
-            </p>
+    <div className="flex min-h-screen bg-slate-50 text-slate-900">
+      {/* Persistent SaaS Left Sidebar */}
+      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-slate-200 bg-white lg:flex">
+        <div>
+          <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white">
+              <BookOpen className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="text-sm font-extrabold tracking-tight text-slate-900">
+                DevQuest<span className="text-indigo-600">.arena</span>
+              </div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Instructor Console
+              </div>
+            </div>
           </div>
 
-          <div className="flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+          <nav className="space-y-1 p-3">
+            <div className="px-3 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
+              Menu
+            </div>
             {[
               { id: 'overview', label: 'Overview', icon: BarChart3 },
               { id: 'quizzes', label: 'Quizzes', icon: BookOpen },
@@ -520,23 +526,98 @@ export function AdminDashboardPage() {
               { id: 'students', label: 'Students', icon: Users },
             ].map((item) => {
               const Icon = item.icon;
+              const active = tab === item.id;
               return (
                 <button
                   key={item.id}
                   onClick={() => setTab(item.id as any)}
-                  className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition ${
-                    tab === item.id
+                  className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
+                    active
                       ? 'bg-slate-900 text-white shadow-sm'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className={`h-4 w-4 ${active ? 'text-indigo-400' : 'text-slate-400'}`} />
                   <span>{item.label}</span>
                 </button>
               );
             })}
-          </div>
+          </nav>
         </div>
+
+        <div className="border-t border-slate-100 p-4">
+          <button
+            onClick={handleLogout}
+            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
+          >
+            Sign Out
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Workspace */}
+      <div className="flex flex-1 flex-col min-w-0">
+        {/* Top Bar (Mobile Nav + Title) */}
+        <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white/90 px-6 py-3.5 backdrop-blur-xl">
+          <div>
+            <h1 className="text-lg font-bold text-slate-900 sm:text-xl">
+              {tab === 'overview'
+                ? 'Dashboard Overview'
+                : tab === 'quizzes'
+                  ? 'Quiz Management'
+                  : tab === 'results'
+                    ? 'Student Responses & Grading'
+                    : 'Students & Attempts'}
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-2 lg:hidden">
+            {[
+              { id: 'overview', label: 'Overview' },
+              { id: 'quizzes', label: 'Quizzes' },
+              { id: 'results', label: 'Responses' },
+              { id: 'students', label: 'Students' },
+            ].map((item) => (
+              <button
+                key={item.id}
+                onClick={() => setTab(item.id as any)}
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
+                  tab === item.id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="hidden lg:flex items-center gap-3">
+            <button
+              onClick={() => {
+                setQuizForm({
+                  id: '',
+                  title: '',
+                  description: '',
+                  category: 'HTML & CSS',
+                  difficulty: 'Intermediate',
+                  duration_minutes: 30,
+                  passing_percentage: 60,
+                  status: 'draft',
+                  start_at: '',
+                  end_at: '',
+                  randomize_questions: false,
+                  randomize_options: false,
+                });
+                setShowQuizModal(true);
+              }}
+              className="glow-btn flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-white"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              New Quiz
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 p-6 space-y-6">
 
         {actionError && (
           <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
@@ -915,6 +996,7 @@ export function AdminDashboardPage() {
             </div>
           </div>
         )}
+        </main>
       </div>
 
       {/* Create/Edit Quiz Modal */}
