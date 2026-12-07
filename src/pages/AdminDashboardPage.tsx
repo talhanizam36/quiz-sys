@@ -588,22 +588,25 @@ export function AdminDashboardPage() {
             Recent Submissions
           </div>
           <div className="space-y-2">
-            {recentSubmissions.slice(0, 5).map((s, idx) => (
-              <button
-                key={s.id}
-                onClick={() => (s.status === 'submitted' ? openReviewModal(s.id) : setTab('students'))}
-                className={`w-full rounded-[22px] p-3.5 text-left transition ${
-                  idx === 0
-                    ? 'bg-[#dff164] text-[#141414]'
-                    : 'bg-[#222223] text-[#f3f3f1] hover:bg-[#2d2d2e]'
-                }`}
-              >
-                <div className="truncate text-sm font-semibold">{s.student_name}</div>
-                <div className="mt-0.5 truncate text-[11px] opacity-75">
-                  {s.quizzes?.title} · {s.status}
-                </div>
-              </button>
-            ))}
+            {recentSubmissions.slice(0, 5).map((s) => {
+              const isSelected = reviewDetail?.result?.session_id === s.id;
+              return (
+                <button
+                  key={s.id}
+                  onClick={() => (s.status === 'submitted' ? openReviewModal(s.id) : setTab('students'))}
+                  className={`w-full rounded-[22px] p-3.5 text-left transition ${
+                    isSelected
+                      ? 'bg-[#dff164] text-[#141414]'
+                      : 'bg-[#222223] text-[#f3f3f1] hover:bg-[#2d2d2e]'
+                  }`}
+                >
+                  <div className="truncate text-sm font-semibold">{s.student_name}</div>
+                  <div className="mt-0.5 truncate text-[11px] opacity-75">
+                    {s.quizzes?.title} · {s.status}
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
       </aside>
