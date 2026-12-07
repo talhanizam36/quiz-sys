@@ -12,7 +12,7 @@ import {
 } from '../../_lib/security.js';
 
 const schema = z.object({
-  quizId: z.string().uuid(),
+  quizId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i),
   studentName: z.string().trim().min(2).max(120),
   email: z.string().trim().email(),
 });

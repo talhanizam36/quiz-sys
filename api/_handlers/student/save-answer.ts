@@ -4,7 +4,7 @@ import { supabaseAdmin } from '../../_lib/supabaseAdmin.js';
 import { STUDENT_COOKIE_NAME, hashToken, parseCookies } from '../../_lib/security.js';
 
 const schema = z.object({
-  questionId: z.string().uuid(),
+  questionId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i),
   selectedAnswer: z.union([z.string(), z.array(z.string()), z.null()]).optional(),
   submittedCode: z.string().nullable().optional(),
 });
