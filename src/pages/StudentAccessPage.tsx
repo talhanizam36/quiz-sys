@@ -131,9 +131,9 @@ export function StudentAccessPage() {
   }
 
   const difficultyColor: Record<string, string> = {
-    Beginner: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-    Intermediate: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-    Advanced: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+    Beginner: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    Intermediate: 'bg-amber-50 text-amber-700 border-amber-200',
+    Advanced: 'bg-rose-50 text-rose-700 border-rose-200',
   };
 
   const categories = ['All', ...Array.from(new Set(quizzes.map((q) => q.category)))];
@@ -143,25 +143,22 @@ export function StudentAccessPage() {
       : quizzes.filter((q) => q.category === selectedCategory);
 
   return (
-    <div className="min-h-screen bg-[#07090f] text-slate-100">
+    <div className="min-h-screen bg-slate-50 text-slate-900">
       <Navbar studentName={step === 'dashboard' ? studentName : undefined} />
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         {(step === 'password' || step === 'info') && (
-          <div className="mx-auto mt-6 grid max-w-5xl grid-cols-1 items-center gap-8 lg:grid-cols-12">
-            {/* Left Gaming Showcase */}
+          <div className="mx-auto mt-6 grid max-w-5xl grid-cols-1 items-center gap-10 lg:grid-cols-12">
+            {/* Left Showcase */}
             <div className="space-y-6 lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-violet-300">
-                <Gamepad2 className="h-4 w-4 text-cyan-400" />
-                <span>Next-Gen Coding Arena</span>
+              <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-indigo-700">
+                <Gamepad2 className="h-4 w-4 text-indigo-600" />
+                <span>Interactive Coding Arena</span>
               </div>
-              <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl">
-                Level Up Your{' '}
-                <span className="bg-gradient-to-r from-violet-400 via-indigo-400 to-cyan-400 bg-clip-text text-transparent">
-                  Web Dev Skills
-                </span>
+              <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-5xl">
+                Level Up Your <span className="text-indigo-600">Web Dev Skills</span>
               </h1>
-              <p className="max-w-lg text-sm leading-relaxed text-slate-400">
+              <p className="max-w-lg text-sm leading-relaxed text-slate-600">
                 Enter the assessment arena to tackle interactive MCQs and real-time HTML, CSS, and
                 JavaScript challenges in an isolated sandbox.
               </p>
@@ -176,11 +173,11 @@ export function StudentAccessPage() {
                   return (
                     <div
                       key={item.title}
-                      className="rounded-2xl border border-white/10 bg-[#0e131f]/80 p-4"
+                      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
                     >
-                      <Icon className="h-5 w-5 text-cyan-400" />
-                      <div className="mt-2 text-xs font-bold text-white">{item.title}</div>
-                      <div className="mt-0.5 text-[11px] text-slate-400">{item.desc}</div>
+                      <Icon className="h-5 w-5 text-indigo-600" />
+                      <div className="mt-2 text-xs font-bold text-slate-900">{item.title}</div>
+                      <div className="mt-0.5 text-[11px] text-slate-500">{item.desc}</div>
                     </div>
                   );
                 })}
@@ -191,36 +188,36 @@ export function StudentAccessPage() {
             <div className="lg:col-span-5">
               {step === 'password' ? (
                 <div className="gaming-card rounded-3xl p-8">
-                  <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-600/30 to-cyan-500/30 shadow-lg shadow-violet-600/20">
-                    <KeyRound className="h-7 w-7 text-cyan-400" />
+                  <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl border border-indigo-200 bg-indigo-50">
+                    <KeyRound className="h-6 w-6 text-indigo-600" />
                   </div>
-                  <h2 className="text-2xl font-extrabold tracking-tight text-white">
+                  <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
                     Student Arena Access
                   </h2>
-                  <p className="mt-2 text-sm text-slate-400">
+                  <p className="mt-2 text-sm text-slate-500">
                     Enter the common assessment access password provided by your instructor.
                   </p>
 
                   {error && (
-                    <div className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+                    <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
                       {error}
                     </div>
                   )}
 
                   <form onSubmit={handleVerifyPassword} className="mt-6 space-y-4">
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
                         Access Password
                       </label>
                       <div className="relative">
-                        <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-500" />
+                        <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
                         <input
                           type="password"
                           required
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="Enter access password"
-                          className="w-full rounded-xl border border-white/10 bg-[#07090f] py-3 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-violet-500 focus:outline-none"
+                          className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
                         />
                       </div>
                     </div>
@@ -236,25 +233,25 @@ export function StudentAccessPage() {
                 </div>
               ) : (
                 <div className="gaming-card rounded-3xl p-8">
-                  <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-cyan-500/30 to-violet-600/30 shadow-lg shadow-cyan-500/20">
-                    <UserCheck className="h-7 w-7 text-cyan-400" />
+                  <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl border border-indigo-200 bg-indigo-50">
+                    <UserCheck className="h-6 w-6 text-indigo-600" />
                   </div>
-                  <h2 className="text-2xl font-extrabold tracking-tight text-white">
+                  <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
                     Player Profile
                   </h2>
-                  <p className="mt-2 text-sm text-slate-400">
+                  <p className="mt-2 text-sm text-slate-500">
                     Enter your full name and email address to enter the assessment arena.
                   </p>
 
                   {error && (
-                    <div className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+                    <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
                       {error}
                     </div>
                   )}
 
                   <form onSubmit={handleLoadDashboard} className="mt-6 space-y-4">
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
                         Full Name
                       </label>
                       <input
@@ -264,11 +261,11 @@ export function StudentAccessPage() {
                         value={studentName}
                         onChange={(e) => setStudentName(e.target.value)}
                         placeholder="e.g. Alex Rivera"
-                        className="w-full rounded-xl border border-white/10 bg-[#07090f] px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-violet-500 focus:outline-none"
+                        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
                       />
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
                         Email Address
                       </label>
                       <input
@@ -277,7 +274,7 @@ export function StudentAccessPage() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="alex@example.com"
-                        className="w-full rounded-xl border border-white/10 bg-[#07090f] px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-violet-500 focus:outline-none"
+                        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
                       />
                     </div>
                     <button
@@ -297,31 +294,31 @@ export function StudentAccessPage() {
 
         {step === 'dashboard' && (
           <div className="flex flex-col gap-6 lg:flex-row">
-            {/* Ludora-style Left Sidebar */}
-            <aside className="hidden w-60 shrink-0 flex-col justify-between rounded-3xl border border-white/10 bg-[#0e131f]/90 p-4 lg:flex">
+            {/* Light Sidebar */}
+            <aside className="hidden w-60 shrink-0 flex-col justify-between rounded-3xl border border-slate-200 bg-white p-4 shadow-sm lg:flex">
               <div className="space-y-2">
-                <div className="px-3 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
+                <div className="px-3 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
                   Arena Menu
                 </div>
                 <button
                   onClick={() => setSelectedCategory('All')}
-                  className="flex w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-violet-600/25 to-cyan-500/15 px-4 py-3 text-sm font-semibold text-white border border-violet-500/30"
+                  className="flex w-full items-center gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm font-semibold text-indigo-700"
                 >
-                  <Gamepad2 className="h-4 w-4 text-cyan-400" />
+                  <Gamepad2 className="h-4 w-4 text-indigo-600" />
                   <span>Assessments</span>
                 </button>
-                <div className="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-slate-400">
-                  <Compass className="h-4 w-4 text-violet-400" />
+                <div className="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-slate-600">
+                  <Compass className="h-4 w-4 text-slate-400" />
                   <span>{quizzes.length} Active Quests</span>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-[#07090f]/80 p-4">
-                <div className="flex items-center gap-2 text-xs font-bold text-amber-400">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <div className="flex items-center gap-2 text-xs font-bold text-amber-600">
                   <Trophy className="h-4 w-4" />
                   <span>One-Attempt Rule</span>
                 </div>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
+                <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
                   Progress auto-saves. You can refresh anytime during an active quiz.
                 </p>
               </div>
@@ -330,27 +327,27 @@ export function StudentAccessPage() {
             {/* Main Content */}
             <div className="flex-1 space-y-6">
               {/* Hero Banner */}
-              <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-violet-900/40 via-[#131928] to-cyan-900/30 p-6 sm:p-8">
-                <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                   <div>
-                    <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-cyan-300">
+                    <div className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-indigo-700">
                       <Flame className="h-3.5 w-3.5" />
                       <span>Welcome, {studentName}</span>
                     </div>
-                    <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                    <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
                       Choose Your Assessment Quest
                     </h1>
-                    <p className="mt-1.5 max-w-xl text-sm text-slate-300">
+                    <p className="mt-1.5 max-w-xl text-sm text-slate-600">
                       Complete MCQs and live coding challenges in an isolated sandbox.
                     </p>
                   </div>
-                  <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#07090f]/70 px-4 py-3 backdrop-blur-md">
-                    <Sparkles className="h-5 w-5 text-violet-400" />
+                  <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+                    <Sparkles className="h-5 w-5 text-indigo-600" />
                     <div>
                       <div className="text-[10px] uppercase tracking-wider text-slate-400">
                         Player Email
                       </div>
-                      <div className="text-xs font-semibold text-white">{email}</div>
+                      <div className="text-xs font-semibold text-slate-800">{email}</div>
                     </div>
                   </div>
                 </div>
@@ -364,8 +361,8 @@ export function StudentAccessPage() {
                     onClick={() => setSelectedCategory(cat)}
                     className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
                       selectedCategory === cat
-                        ? 'bg-gradient-to-r from-violet-600 to-cyan-500 text-white shadow-lg shadow-violet-600/25'
-                        : 'border border-white/10 bg-[#131928] text-slate-400 hover:text-white'
+                        ? 'bg-slate-900 text-white shadow-sm'
+                        : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
                     }`}
                   >
                     {cat}
@@ -374,14 +371,14 @@ export function StudentAccessPage() {
               </div>
 
               {error && (
-                <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+                <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
                   {error}
                 </div>
               )}
 
               {filteredQuizzes.length === 0 ? (
                 <div className="gaming-card rounded-3xl p-12 text-center">
-                  <p className="text-slate-400">No assessments are currently available.</p>
+                  <p className="text-slate-500">No assessments are currently available.</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -395,13 +392,12 @@ export function StudentAccessPage() {
                         key={quiz.id}
                         className="gaming-card flex flex-col justify-between overflow-hidden rounded-3xl"
                       >
-                        {/* Card Top Artwork Strip */}
-                        <div className="flex items-center justify-between border-b border-white/10 bg-gradient-to-r from-violet-600/20 via-indigo-600/10 to-cyan-500/20 px-5 py-4">
+                        <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-5 py-4">
                           <div className="flex items-center gap-2">
-                            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/10 text-cyan-300">
+                            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
                               <Code2 className="h-4 w-4" />
                             </div>
-                            <span className="text-xs font-bold text-violet-200">
+                            <span className="text-xs font-bold text-slate-700">
                               {quiz.category}
                             </span>
                           </div>
@@ -416,35 +412,35 @@ export function StudentAccessPage() {
 
                         <div className="flex flex-1 flex-col justify-between p-5">
                           <div>
-                            <h2 className="text-lg font-bold text-white">{quiz.title}</h2>
-                            <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-400">
+                            <h2 className="text-lg font-bold text-slate-900">{quiz.title}</h2>
+                            <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-500">
                               {quiz.description}
                             </p>
 
-                            <div className="mt-4 flex items-center gap-4 text-xs text-slate-300">
-                              <span className="flex items-center gap-1.5 rounded-lg bg-white/5 px-2.5 py-1">
-                                <FileQuestion className="h-3.5 w-3.5 text-cyan-400" />
+                            <div className="mt-4 flex items-center gap-3 text-xs text-slate-600">
+                              <span className="flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1">
+                                <FileQuestion className="h-3.5 w-3.5 text-indigo-600" />
                                 {quiz.question_count} Qs
                               </span>
-                              <span className="flex items-center gap-1.5 rounded-lg bg-white/5 px-2.5 py-1">
-                                <Clock className="h-3.5 w-3.5 text-violet-400" />
+                              <span className="flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1">
+                                <Clock className="h-3.5 w-3.5 text-emerald-600" />
                                 {quiz.duration_minutes}m
                               </span>
                             </div>
                           </div>
 
-                          <div className="mt-5 pt-4 border-t border-white/10">
+                          <div className="mt-5 border-t border-slate-100 pt-4">
                             {isCompleted ? (
                               <button
                                 disabled
-                                className="w-full cursor-not-allowed rounded-xl border border-emerald-500/30 bg-emerald-500/10 py-2.5 text-xs font-bold uppercase tracking-wider text-emerald-300"
+                                className="w-full cursor-not-allowed rounded-xl border border-emerald-200 bg-emerald-50 py-2.5 text-xs font-bold uppercase tracking-wider text-emerald-700"
                               >
                                 Completed
                               </button>
                             ) : isUpcoming ? (
                               <button
                                 disabled
-                                className="w-full cursor-not-allowed rounded-xl border border-white/10 bg-white/5 py-2.5 text-xs font-bold uppercase tracking-wider text-slate-400"
+                                className="w-full cursor-not-allowed rounded-xl border border-slate-200 bg-slate-100 py-2.5 text-xs font-bold uppercase tracking-wider text-slate-400"
                               >
                                 Upcoming
                               </button>
@@ -470,12 +466,12 @@ export function StudentAccessPage() {
       </main>
 
       {selectedQuiz && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
           <div className="gaming-card w-full max-w-lg rounded-3xl p-6">
-            <h3 className="text-xl font-bold text-white">{selectedQuiz.title}</h3>
-            <p className="mt-2 text-sm text-slate-300">{selectedQuiz.description}</p>
+            <h3 className="text-xl font-bold text-slate-900">{selectedQuiz.title}</h3>
+            <p className="mt-2 text-sm text-slate-600">{selectedQuiz.description}</p>
 
-            <div className="mt-5 space-y-2 rounded-2xl border border-white/10 bg-[#07090f] p-4 text-xs text-slate-300">
+            <div className="mt-5 space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
               <p>• Duration: {selectedQuiz.duration_minutes} minutes</p>
               <p>• Total Questions: {selectedQuiz.question_count}</p>
               <p>• Your answers are saved automatically as you progress.</p>
@@ -485,7 +481,7 @@ export function StudentAccessPage() {
             <div className="mt-6 flex justify-end gap-3">
               <button
                 onClick={() => setSelectedQuiz(null)}
-                className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/10"
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
               >
                 Cancel
               </button>

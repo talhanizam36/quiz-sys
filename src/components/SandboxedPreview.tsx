@@ -61,10 +61,10 @@ export function SandboxedPreview({
   }, [code, language]);
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-xl border border-white/10 bg-[#0f172a]">
-      <div className="flex items-center justify-between border-b border-white/10 bg-[#161c2a] px-3 py-2">
-        <span className="text-xs font-medium text-slate-300">{title}</span>
-        <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
+    <div className="flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3 py-2">
+        <span className="text-xs font-semibold text-slate-700">{title}</span>
+        <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
           Sandboxed
         </span>
       </div>

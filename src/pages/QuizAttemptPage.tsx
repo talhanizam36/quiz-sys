@@ -127,8 +127,8 @@ export function QuizAttemptPage() {
 
   if (!session || questions.length === 0) {
     return (
-      <div className="min-h-screen bg-[#0b0e14] text-slate-200 flex items-center justify-center">
-        <div className="text-sm text-slate-400">Loading assessment...</div>
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-600">
+        <div className="text-sm font-medium">Loading assessment...</div>
       </div>
     );
   }
@@ -149,29 +149,29 @@ export function QuizAttemptPage() {
   const secs = secondsLeft !== null ? secondsLeft % 60 : 0;
 
   return (
-    <div className="min-h-screen bg-[#0b0e14] text-slate-100">
+    <div className="min-h-screen bg-slate-50 text-slate-900">
       <Navbar studentName={session.student_name} />
 
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
         {/* Top Status Bar */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#121722] p-4">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div>
-            <h1 className="text-lg font-bold text-white">{quizTitle}</h1>
-            <p className="text-xs text-slate-400">
+            <h1 className="text-lg font-bold text-slate-900">{quizTitle}</h1>
+            <p className="text-xs text-slate-500">
               Question {currentIndex + 1} of {questions.length} •{' '}
               {saving ? 'Saving...' : 'All changes saved'}
             </p>
           </div>
 
           <div className="flex items-center gap-4">
-            <div className="hidden sm:block w-44">
-              <div className="mb-1 flex justify-between text-[11px] text-slate-400">
+            <div className="hidden w-44 sm:block">
+              <div className="mb-1 flex justify-between text-[11px] font-medium text-slate-500">
                 <span>Progress</span>
                 <span>{progressPct}%</span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-white/10">
+              <div className="h-2 overflow-hidden rounded-full bg-slate-200">
                 <div
-                  className="h-full bg-gradient-to-r from-violet-500 to-cyan-400 transition-all"
+                  className="h-full bg-indigo-600 transition-all"
                   style={{ width: `${progressPct}%` }}
                 />
               </div>
@@ -181,8 +181,8 @@ export function QuizAttemptPage() {
               <div
                 className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-mono font-semibold ${
                   secondsLeft < 300
-                    ? 'border-rose-500/40 bg-rose-500/15 text-rose-300'
-                    : 'border-cyan-500/30 bg-cyan-500/10 text-cyan-300'
+                    ? 'border-rose-200 bg-rose-50 text-rose-700'
+                    : 'border-slate-200 bg-slate-50 text-slate-700'
                 }`}
               >
                 <Clock className="h-4 w-4" />
@@ -203,7 +203,7 @@ export function QuizAttemptPage() {
         </div>
 
         {error && (
-          <div className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+          <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
             {error}
           </div>
         )}
@@ -211,7 +211,7 @@ export function QuizAttemptPage() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
           {/* Question Navigator */}
           <aside className="gaming-card h-fit rounded-2xl p-4 lg:col-span-1">
-            <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
               Questions
             </h2>
             <div className="grid grid-cols-5 gap-2 lg:grid-cols-4">
@@ -219,7 +219,10 @@ export function QuizAttemptPage() {
                 const a = answers[q.id];
                 const isAnswered =
                   a &&
-                  (Boolean(a.selected_answer && (!Array.isArray(a.selected_answer) || a.selected_answer.length > 0)) ||
+                  (Boolean(
+                    a.selected_answer &&
+                      (!Array.isArray(a.selected_answer) || a.selected_answer.length > 0)
+                  ) ||
                     Boolean(a.submitted_code?.trim()));
                 const isCurrent = idx === currentIndex;
 
@@ -229,10 +232,10 @@ export function QuizAttemptPage() {
                     onClick={() => setCurrentIndex(idx)}
                     className={`flex h-10 items-center justify-center rounded-xl text-xs font-bold transition ${
                       isCurrent
-                        ? 'bg-gradient-to-br from-violet-600 to-cyan-500 text-white shadow-lg shadow-violet-600/30'
+                        ? 'bg-slate-900 text-white shadow-sm'
                         : isAnswered
-                          ? 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                          : 'border border-white/10 bg-[#0b0e14] text-slate-400 hover:border-white/25'
+                          ? 'border border-emerald-200 bg-emerald-50 text-emerald-700'
+                          : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
                     }`}
                   >
                     {idx + 1}
@@ -245,23 +248,23 @@ export function QuizAttemptPage() {
           {/* Question Content */}
           <section className="gaming-card rounded-2xl p-6 lg:col-span-3">
             <div className="mb-4 flex items-center justify-between">
-              <span className="rounded-lg bg-violet-500/15 px-2.5 py-1 text-xs font-semibold uppercase text-violet-300">
+              <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold uppercase text-indigo-700">
                 {currentQ.question_type.replace('_', ' ')}
               </span>
-              <span className="text-xs font-medium text-slate-400">
+              <span className="text-xs font-medium text-slate-500">
                 {currentQ.marks} {currentQ.marks === 1 ? 'Mark' : 'Marks'}
               </span>
             </div>
 
-            <h2 className="text-xl font-bold text-white">{currentQ.title}</h2>
+            <h2 className="text-xl font-bold text-slate-900">{currentQ.title}</h2>
             {currentQ.description && (
-              <p className="mt-2 whitespace-pre-wrap text-sm text-slate-300">
+              <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">
                 {currentQ.description}
               </p>
             )}
 
             {currentQ.code_snippet && (
-              <pre className="mt-4 overflow-x-auto rounded-xl border border-white/10 bg-[#0b0e14] p-4 text-xs text-cyan-300">
+              <pre className="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-slate-900 p-4 text-xs text-slate-100">
                 <code>{currentQ.code_snippet}</code>
               </pre>
             )}
@@ -270,7 +273,7 @@ export function QuizAttemptPage() {
               <img
                 src={currentQ.image_url}
                 alt="Question reference"
-                className="mt-4 max-h-64 rounded-xl border border-white/10 object-contain"
+                className="mt-4 max-h-64 rounded-xl border border-slate-200 object-contain"
               />
             )}
 
@@ -286,12 +289,12 @@ export function QuizAttemptPage() {
                         onClick={() => updateMcqSingle(currentQ.id, opt)}
                         className={`flex w-full items-center justify-between rounded-xl border px-4 py-3.5 text-left text-sm transition ${
                           selected
-                            ? 'border-cyan-400 bg-cyan-500/15 text-white'
-                            : 'border-white/10 bg-[#0b0e14]/70 text-slate-300 hover:border-white/25'
+                            ? 'border-indigo-500 bg-indigo-50 text-indigo-900 font-semibold'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
                         }`}
                       >
                         <span>{opt}</span>
-                        {selected && <CheckCircle2 className="h-4 w-4 text-cyan-400" />}
+                        {selected && <CheckCircle2 className="h-4 w-4 text-indigo-600" />}
                       </button>
                     );
                   })}
@@ -312,12 +315,12 @@ export function QuizAttemptPage() {
                         onClick={() => updateMcqMulti(currentQ.id, opt)}
                         className={`flex w-full items-center justify-between rounded-xl border px-4 py-3.5 text-left text-sm transition ${
                           selected
-                            ? 'border-violet-400 bg-violet-500/15 text-white'
-                            : 'border-white/10 bg-[#0b0e14]/70 text-slate-300 hover:border-white/25'
+                            ? 'border-indigo-500 bg-indigo-50 text-indigo-900 font-semibold'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
                         }`}
                       >
                         <span>{opt}</span>
-                        {selected && <CheckCircle2 className="h-4 w-4 text-violet-400" />}
+                        {selected && <CheckCircle2 className="h-4 w-4 text-indigo-600" />}
                       </button>
                     );
                   })}
@@ -333,11 +336,11 @@ export function QuizAttemptPage() {
                     onChange={(val) => updateCode(currentQ.id, val)}
                   />
                   {currentQ.criteria && currentQ.criteria.length > 0 && (
-                    <div className="rounded-xl border border-white/10 bg-[#0b0e14] p-4">
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                         Evaluation Criteria
                       </h3>
-                      <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-slate-300">
+                      <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-slate-600">
                         {currentQ.criteria.map((c, i) => (
                           <li key={i}>{c}</li>
                         ))}
@@ -348,12 +351,12 @@ export function QuizAttemptPage() {
               )}
             </div>
 
-            <div className="mt-8 flex items-center justify-between border-t border-white/10 pt-5">
+            <div className="mt-8 flex items-center justify-between border-t border-slate-100 pt-5">
               <button
                 type="button"
                 disabled={currentIndex === 0}
                 onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
-                className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/10 disabled:opacity-40"
+                className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
               >
                 <ChevronLeft className="h-4 w-4" />
                 Previous
@@ -363,7 +366,7 @@ export function QuizAttemptPage() {
                 <button
                   type="button"
                   onClick={() => setCurrentIndex((i) => Math.min(questions.length - 1, i + 1))}
-                  className="flex items-center gap-1.5 rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-500"
+                  className="flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
                 >
                   Next
                   <ChevronRight className="h-4 w-4" />
@@ -384,20 +387,20 @@ export function QuizAttemptPage() {
       </div>
 
       {showConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
           <div className="gaming-card w-full max-w-md rounded-2xl p-6">
-            <div className="flex items-center gap-3 text-amber-400">
+            <div className="flex items-center gap-3 text-amber-600">
               <AlertTriangle className="h-6 w-6" />
-              <h3 className="text-lg font-bold text-white">Confirm Submission</h3>
+              <h3 className="text-lg font-bold text-slate-900">Confirm Submission</h3>
             </div>
-            <p className="mt-3 text-sm text-slate-300">
+            <p className="mt-3 text-sm text-slate-600">
               You have answered {answeredCount} of {questions.length} questions. Once submitted,
               you cannot modify your answers or retake this assessment.
             </p>
             <div className="mt-6 flex justify-end gap-3">
               <button
                 onClick={() => setShowConfirm(false)}
-                className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-300 hover:bg-white/10"
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
               >
                 Review Answers
               </button>

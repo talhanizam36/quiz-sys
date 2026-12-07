@@ -38,7 +38,6 @@ export function AdminDashboardPage() {
   const [results, setResults] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
 
-  // Quiz Modal
   const [showQuizModal, setShowQuizModal] = useState(false);
   const [quizForm, setQuizForm] = useState({
     id: '',
@@ -51,7 +50,6 @@ export function AdminDashboardPage() {
     status: 'draft' as QuizStatus,
   });
 
-  // Question Builder & Import
   const [activeQuizForQuestions, setActiveQuizForQuestions] = useState<AdminQuiz | null>(null);
   const [quizQuestions, setQuizQuestions] = useState<AdminQuestion[]>([]);
   const [qForm, setQForm] = useState({
@@ -68,7 +66,6 @@ export function AdminDashboardPage() {
   const [importPreview, setImportPreview] = useState<any[]>([]);
   const [importErrors, setImportErrors] = useState<string[]>([]);
 
-  // Submission Review Modal
   const [reviewDetail, setReviewDetail] = useState<{
     result: any;
     questions: AdminQuestion[];
@@ -388,19 +385,21 @@ export function AdminDashboardPage() {
   });
 
   return (
-    <div className="min-h-screen bg-[#0b0e14] text-slate-100">
+    <div className="min-h-screen bg-slate-50 text-slate-900">
       <Navbar isAdmin onLogout={handleLogout} />
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-white sm:text-3xl">Instructor Command Center</h1>
-            <p className="mt-1 text-sm text-slate-400">
+            <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
+              Instructor Command Center
+            </h1>
+            <p className="mt-1 text-sm text-slate-500">
               Manage assessments, review practical code submissions, and export grades.
             </p>
           </div>
 
-          <div className="flex gap-2 rounded-xl border border-white/10 bg-[#121722] p-1">
+          <div className="flex gap-1.5 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
             {[
               { id: 'overview', label: 'Overview', icon: BarChart3 },
               { id: 'quizzes', label: 'Quizzes', icon: BookOpen },
@@ -413,8 +412,8 @@ export function AdminDashboardPage() {
                   onClick={() => setTab(item.id as any)}
                   className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition ${
                     tab === item.id
-                      ? 'bg-violet-600 text-white shadow'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-slate-900 text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 >
                   <Icon className="h-4 w-4" />
@@ -437,17 +436,17 @@ export function AdminDashboardPage() {
                 { label: 'Avg Score', value: `${stats.averageScore}%` },
               ].map((s) => (
                 <div key={s.label} className="gaming-card rounded-2xl p-5">
-                  <div className="text-xs text-slate-400">{s.label}</div>
-                  <div className="mt-2 text-2xl font-bold text-white">{s.value}</div>
+                  <div className="text-xs font-medium text-slate-500">{s.label}</div>
+                  <div className="mt-2 text-2xl font-bold text-slate-900">{s.value}</div>
                 </div>
               ))}
             </div>
 
             <div className="gaming-card rounded-2xl p-6">
-              <h2 className="mb-4 text-lg font-bold text-white">Recent Submissions</h2>
+              <h2 className="mb-4 text-lg font-bold text-slate-900">Recent Submissions</h2>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-white/10 text-xs uppercase text-slate-400">
+                  <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                     <tr>
                       <th className="py-3">Student</th>
                       <th className="py-3">Email</th>
@@ -455,14 +454,14 @@ export function AdminDashboardPage() {
                       <th className="py-3">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/5">
+                  <tbody className="divide-y divide-slate-100">
                     {recentSubmissions.map((s) => (
                       <tr key={s.id}>
-                        <td className="py-3 font-medium text-white">{s.student_name}</td>
-                        <td className="py-3 text-slate-400">{s.normalized_email}</td>
-                        <td className="py-3 text-slate-300">{s.quizzes?.title}</td>
+                        <td className="py-3 font-medium text-slate-900">{s.student_name}</td>
+                        <td className="py-3 text-slate-500">{s.normalized_email}</td>
+                        <td className="py-3 text-slate-700">{s.quizzes?.title}</td>
                         <td className="py-3">
-                          <span className="rounded-full bg-violet-500/15 px-2.5 py-0.5 text-xs text-violet-300">
+                          <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
                             {s.status}
                           </span>
                         </td>
@@ -504,24 +503,24 @@ export function AdminDashboardPage() {
                 <div key={q.id} className="gaming-card flex flex-col justify-between rounded-2xl p-6">
                   <div>
                     <div className="flex items-center justify-between">
-                      <span className="rounded-lg bg-cyan-500/15 px-2.5 py-1 text-xs font-semibold text-cyan-300">
+                      <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">
                         {q.category}
                       </span>
-                      <span className="rounded-lg border border-white/10 px-2.5 py-1 text-xs uppercase text-slate-300">
+                      <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium uppercase text-slate-600">
                         {q.status}
                       </span>
                     </div>
-                    <h3 className="mt-4 text-lg font-bold text-white">{q.title}</h3>
-                    <p className="mt-1 line-clamp-2 text-xs text-slate-400">{q.description}</p>
-                    <p className="mt-3 text-xs text-slate-300">
+                    <h3 className="mt-4 text-lg font-bold text-slate-900">{q.title}</h3>
+                    <p className="mt-1 line-clamp-2 text-xs text-slate-500">{q.description}</p>
+                    <p className="mt-3 text-xs font-medium text-slate-600">
                       {q.duration_minutes} mins • {q.difficulty}
                     </p>
                   </div>
 
-                  <div className="mt-5 flex flex-wrap gap-2 border-t border-white/10 pt-4">
+                  <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
                     <button
                       onClick={() => openQuestionBuilder(q)}
-                      className="flex-1 rounded-lg bg-violet-600/20 px-3 py-2 text-xs font-semibold text-violet-300 hover:bg-violet-600/30"
+                      className="flex-1 rounded-lg bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
                     >
                       Questions & Import
                     </button>
@@ -539,13 +538,13 @@ export function AdminDashboardPage() {
                         });
                         setShowQuizModal(true);
                       }}
-                      className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/10"
+                      className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
                     >
                       Edit
                     </button>
                     <button
                       onClick={() => handleDeleteQuiz(q.id)}
-                      className="rounded-lg border border-rose-500/20 px-2.5 py-2 text-xs text-rose-400 hover:bg-rose-500/10"
+                      className="rounded-lg border border-rose-200 px-2.5 py-2 text-xs text-rose-600 hover:bg-rose-50"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -560,29 +559,29 @@ export function AdminDashboardPage() {
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="relative w-full max-w-sm">
-                <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-500" />
+                <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Search student name, email, or quiz..."
-                  className="w-full rounded-xl border border-white/10 bg-[#121722] py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-violet-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none"
                 />
               </div>
 
               <div className="flex gap-2">
                 <button
                   onClick={() => handleExport('csv')}
-                  className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#121722] px-4 py-2.5 text-xs font-semibold text-slate-200 hover:bg-white/10"
+                  className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
                 >
-                  <Download className="h-4 w-4 text-cyan-400" />
+                  <Download className="h-4 w-4 text-indigo-600" />
                   Export CSV
                 </button>
                 <button
                   onClick={() => handleExport('xlsx')}
-                  className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#121722] px-4 py-2.5 text-xs font-semibold text-slate-200 hover:bg-white/10"
+                  className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
                 >
-                  <FileSpreadsheet className="h-4 w-4 text-emerald-400" />
+                  <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
                   Export Excel
                 </button>
               </div>
@@ -590,7 +589,7 @@ export function AdminDashboardPage() {
 
             <div className="gaming-card overflow-x-auto rounded-2xl p-6">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-white/10 text-xs uppercase text-slate-400">
+                <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                   <tr>
                     <th className="py-3">Student</th>
                     <th className="py-3">Quiz</th>
@@ -599,23 +598,23 @@ export function AdminDashboardPage() {
                     <th className="py-3 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/5">
+                <tbody className="divide-y divide-slate-100">
                   {filteredResults.map((r) => (
                     <tr key={r.id}>
                       <td className="py-3.5">
-                        <div className="font-medium text-white">{r.quiz_sessions?.student_name}</div>
-                        <div className="text-xs text-slate-400">{r.quiz_sessions?.normalized_email}</div>
+                        <div className="font-medium text-slate-900">{r.quiz_sessions?.student_name}</div>
+                        <div className="text-xs text-slate-500">{r.quiz_sessions?.normalized_email}</div>
                       </td>
-                      <td className="py-3.5 text-slate-300">{r.quiz_sessions?.quizzes?.title}</td>
-                      <td className="py-3.5 font-mono text-cyan-300">
+                      <td className="py-3.5 text-slate-700">{r.quiz_sessions?.quizzes?.title}</td>
+                      <td className="py-3.5 font-mono font-semibold text-indigo-700">
                         {r.obtained_marks} / {r.total_marks} ({r.percentage}%)
                       </td>
                       <td className="py-3.5">
                         <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs ${
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                             r.evaluation_status === 'pending_review'
-                              ? 'bg-amber-500/15 text-amber-300'
-                              : 'bg-emerald-500/15 text-emerald-300'
+                              ? 'bg-amber-50 text-amber-700'
+                              : 'bg-emerald-50 text-emerald-700'
                           }`}
                         >
                           {r.evaluation_status}
@@ -624,7 +623,7 @@ export function AdminDashboardPage() {
                       <td className="py-3.5 text-right">
                         <button
                           onClick={() => openReviewModal(r.id)}
-                          className="rounded-lg bg-violet-600/20 px-3 py-1.5 text-xs font-semibold text-violet-300 hover:bg-violet-600/30"
+                          className="rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
                         >
                           Review
                         </button>
@@ -640,12 +639,12 @@ export function AdminDashboardPage() {
 
       {/* Create/Edit Quiz Modal */}
       {showQuizModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
           <form
             onSubmit={handleSaveQuiz}
             className="gaming-card w-full max-w-lg space-y-4 rounded-2xl p-6"
           >
-            <h2 className="text-xl font-bold text-white">
+            <h2 className="text-xl font-bold text-slate-900">
               {quizForm.id ? 'Edit Quiz' : 'Create New Quiz'}
             </h2>
             <input
@@ -653,28 +652,28 @@ export function AdminDashboardPage() {
               value={quizForm.title}
               onChange={(e) => setQuizForm({ ...quizForm, title: e.target.value })}
               placeholder="Quiz Title"
-              className="w-full rounded-xl border border-white/10 bg-[#0b0e14] px-4 py-2.5 text-sm text-white"
+              className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900"
             />
             <textarea
               value={quizForm.description}
               onChange={(e) => setQuizForm({ ...quizForm, description: e.target.value })}
               placeholder="Description"
               rows={2}
-              className="w-full rounded-xl border border-white/10 bg-[#0b0e14] px-4 py-2.5 text-sm text-white"
+              className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900"
             />
             <div className="grid grid-cols-2 gap-3">
               <input
                 value={quizForm.category}
                 onChange={(e) => setQuizForm({ ...quizForm, category: e.target.value })}
                 placeholder="Category"
-                className="rounded-xl border border-white/10 bg-[#0b0e14] px-4 py-2.5 text-sm text-white"
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900"
               />
               <select
                 value={quizForm.difficulty}
                 onChange={(e) =>
                   setQuizForm({ ...quizForm, difficulty: e.target.value as QuizDifficulty })
                 }
-                className="rounded-xl border border-white/10 bg-[#0b0e14] px-4 py-2.5 text-sm text-white"
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900"
               >
                 <option value="Beginner">Beginner</option>
                 <option value="Intermediate">Intermediate</option>
@@ -688,12 +687,12 @@ export function AdminDashboardPage() {
                   setQuizForm({ ...quizForm, duration_minutes: Number(e.target.value) })
                 }
                 placeholder="Duration (mins)"
-                className="rounded-xl border border-white/10 bg-[#0b0e14] px-4 py-2.5 text-sm text-white"
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900"
               />
               <select
                 value={quizForm.status}
                 onChange={(e) => setQuizForm({ ...quizForm, status: e.target.value as QuizStatus })}
-                className="rounded-xl border border-white/10 bg-[#0b0e14] px-4 py-2.5 text-sm text-white"
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900"
               >
                 <option value="draft">Draft</option>
                 <option value="published">Published</option>
@@ -706,7 +705,7 @@ export function AdminDashboardPage() {
               <button
                 type="button"
                 onClick={() => setShowQuizModal(false)}
-                className="rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-300"
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700"
               >
                 Cancel
               </button>
@@ -720,37 +719,37 @@ export function AdminDashboardPage() {
 
       {/* Question Builder & Import Modal */}
       {activeQuizForQuestions && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/80 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-sm">
           <div className="gaming-card mx-auto my-8 max-w-4xl rounded-2xl p-6">
-            <div className="mb-6 flex items-center justify-between border-b border-white/10 pb-4">
+            <div className="mb-6 flex items-center justify-between border-b border-slate-200 pb-4">
               <div>
-                <h2 className="text-xl font-bold text-white">
+                <h2 className="text-xl font-bold text-slate-900">
                   Questions: {activeQuizForQuestions.title}
                 </h2>
-                <p className="text-xs text-slate-400">{quizQuestions.length} questions configured</p>
+                <p className="text-xs text-slate-500">{quizQuestions.length} questions configured</p>
               </div>
               <button
                 onClick={() => setActiveQuizForQuestions(null)}
-                className="rounded-xl border border-white/10 px-3 py-1.5 text-xs text-slate-300 hover:bg-white/10"
+                className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
                 Close
               </button>
             </div>
 
             {/* Bulk CSV/Excel Import */}
-            <div className="mb-6 rounded-xl border border-white/10 bg-[#0b0e14] p-4">
+            <div className="mb-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="text-sm font-semibold text-white">Bulk Import (CSV / Excel)</div>
+                <div className="text-sm font-semibold text-slate-900">Bulk Import (CSV / Excel)</div>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={downloadSampleCsv}
-                    className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs text-cyan-300 hover:bg-white/5"
+                    className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
                   >
-                    <Download className="h-3.5 w-3.5" />
+                    <Download className="h-3.5 w-3.5 text-indigo-600" />
                     Sample CSV
                   </button>
-                  <label className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-violet-600/20 px-3 py-1.5 text-xs font-semibold text-violet-300 hover:bg-violet-600/30">
+                  <label className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">
                     <Upload className="h-3.5 w-3.5" />
                     Upload File
                     <input
@@ -763,14 +762,14 @@ export function AdminDashboardPage() {
                 </div>
               </div>
               {importErrors.length > 0 && (
-                <div className="mt-3 rounded-lg bg-rose-500/10 p-3 text-xs text-rose-300">
+                <div className="mt-3 rounded-lg bg-rose-50 p-3 text-xs text-rose-700">
                   {importErrors.map((err, i) => (
                     <div key={i}>{err}</div>
                   ))}
                 </div>
               )}
               {importPreview.length > 0 && (
-                <div className="mt-3 flex items-center justify-between rounded-lg bg-emerald-500/10 p-3 text-xs text-emerald-300">
+                <div className="mt-3 flex items-center justify-between rounded-lg bg-emerald-50 p-3 text-xs text-emerald-700">
                   <span>{importPreview.length} valid questions ready to import.</span>
                   <button
                     onClick={confirmImport}
@@ -783,13 +782,13 @@ export function AdminDashboardPage() {
             </div>
 
             {/* Manual Question Form */}
-            <form onSubmit={handleAddQuestion} className="mb-6 space-y-3 rounded-xl border border-white/10 bg-[#0b0e14] p-4">
-              <div className="text-sm font-semibold text-white">Add Question Manually</div>
+            <form onSubmit={handleAddQuestion} className="mb-6 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div className="text-sm font-semibold text-slate-900">Add Question Manually</div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <select
                   value={qForm.question_type}
                   onChange={(e) => setQForm({ ...qForm, question_type: e.target.value as QuestionType })}
-                  className="rounded-lg border border-white/10 bg-[#121722] px-3 py-2 text-xs text-white"
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
                 >
                   <option value="mcq_single">MCQ (Single)</option>
                   <option value="mcq_multi">MCQ (Multi-Select)</option>
@@ -802,13 +801,13 @@ export function AdminDashboardPage() {
                   value={qForm.marks}
                   onChange={(e) => setQForm({ ...qForm, marks: Number(e.target.value) })}
                   placeholder="Marks"
-                  className="rounded-lg border border-white/10 bg-[#121722] px-3 py-2 text-xs text-white"
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
                 />
                 <input
                   value={qForm.programming_language}
                   onChange={(e) => setQForm({ ...qForm, programming_language: e.target.value })}
                   placeholder="Language (html/css/javascript)"
-                  className="rounded-lg border border-white/10 bg-[#121722] px-3 py-2 text-xs text-white"
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
                 />
               </div>
               <input
@@ -816,14 +815,14 @@ export function AdminDashboardPage() {
                 value={qForm.title}
                 onChange={(e) => setQForm({ ...qForm, title: e.target.value })}
                 placeholder="Question Title"
-                className="w-full rounded-lg border border-white/10 bg-[#121722] px-3 py-2 text-xs text-white"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
               />
               <textarea
                 value={qForm.description}
                 onChange={(e) => setQForm({ ...qForm, description: e.target.value })}
                 placeholder="Question Description / Instructions"
                 rows={2}
-                className="w-full rounded-lg border border-white/10 bg-[#121722] px-3 py-2 text-xs text-white"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
               />
               {qForm.question_type.startsWith('mcq') ? (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -832,13 +831,13 @@ export function AdminDashboardPage() {
                     onChange={(e) => setQForm({ ...qForm, optionsText: e.target.value })}
                     placeholder="Options (one per line)"
                     rows={3}
-                    className="rounded-lg border border-white/10 bg-[#121722] px-3 py-2 text-xs text-white"
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
                   />
                   <input
                     value={qForm.correctAnswerText}
                     onChange={(e) => setQForm({ ...qForm, correctAnswerText: e.target.value })}
                     placeholder="Correct Answer (comma-separated for multi)"
-                    className="h-fit rounded-lg border border-white/10 bg-[#121722] px-3 py-2 text-xs text-white"
+                    className="h-fit rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
                   />
                 </div>
               ) : (
@@ -847,7 +846,7 @@ export function AdminDashboardPage() {
                   onChange={(e) => setQForm({ ...qForm, starter_code: e.target.value })}
                   placeholder="Starter Code"
                   rows={3}
-                  className="w-full rounded-lg border border-white/10 bg-[#121722] px-3 py-2 font-mono text-xs text-white"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900"
                 />
               )}
               <button type="submit" className="glow-btn rounded-lg px-4 py-2 text-xs font-semibold text-white">
@@ -860,18 +859,18 @@ export function AdminDashboardPage() {
               {quizQuestions.map((q, idx) => (
                 <div
                   key={q.id}
-                  className="flex items-center justify-between rounded-xl border border-white/10 bg-[#121722] px-4 py-3"
+                  className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3"
                 >
                   <div>
-                    <span className="mr-2 text-xs font-bold text-cyan-400">#{idx + 1}</span>
-                    <span className="text-sm font-medium text-white">{q.title}</span>
-                    <span className="ml-2 rounded bg-white/5 px-2 py-0.5 text-[10px] uppercase text-slate-400">
+                    <span className="mr-2 text-xs font-bold text-indigo-600">#{idx + 1}</span>
+                    <span className="text-sm font-medium text-slate-900">{q.title}</span>
+                    <span className="ml-2 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
                       {q.question_type} • {q.marks}m
                     </span>
                   </div>
                   <button
                     onClick={() => handleDeleteQuestion(q.id)}
-                    className="text-rose-400 hover:text-rose-300"
+                    className="text-rose-500 hover:text-rose-700"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -884,21 +883,21 @@ export function AdminDashboardPage() {
 
       {/* Submission Review Modal */}
       {reviewDetail && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/80 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-sm">
           <div className="gaming-card mx-auto my-8 max-w-4xl rounded-2xl p-6">
-            <div className="mb-6 flex items-center justify-between border-b border-white/10 pb-4">
+            <div className="mb-6 flex items-center justify-between border-b border-slate-200 pb-4">
               <div>
-                <h2 className="text-xl font-bold text-white">
+                <h2 className="text-xl font-bold text-slate-900">
                   Submission Review: {reviewDetail.result.quiz_sessions?.student_name}
                 </h2>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-500">
                   {reviewDetail.result.quiz_sessions?.normalized_email} •{' '}
                   {reviewDetail.result.quiz_sessions?.quizzes?.title}
                 </p>
               </div>
               <button
                 onClick={() => setReviewDetail(null)}
-                className="rounded-xl border border-white/10 px-3 py-1.5 text-xs text-slate-300"
+                className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700"
               >
                 Close
               </button>
@@ -908,13 +907,13 @@ export function AdminDashboardPage() {
               {reviewDetail.questions.map((q, idx) => {
                 const ans = reviewDetail.answers.find((a) => a.question_id === q.id);
                 return (
-                  <div key={q.id} className="rounded-xl border border-white/10 bg-[#0b0e14] p-4">
+                  <div key={q.id} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                     <div className="flex items-center justify-between">
-                      <div className="text-sm font-bold text-white">
+                      <div className="text-sm font-bold text-slate-900">
                         #{idx + 1} {q.title}
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs text-slate-400">Marks (max {q.marks}):</span>
+                        <span className="text-xs text-slate-500">Marks (max {q.marks}):</span>
                         <input
                           type="number"
                           min={0}
@@ -927,29 +926,29 @@ export function AdminDashboardPage() {
                               [q.id]: Number(e.target.value),
                             })
                           }
-                          className="w-20 rounded-lg border border-white/10 bg-[#121722] px-2 py-1 text-xs text-white"
+                          className="w-20 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900"
                         />
                       </div>
                     </div>
 
                     {q.question_type.startsWith('mcq') ? (
-                      <div className="mt-2 text-xs text-slate-300">
+                      <div className="mt-2 text-xs text-slate-700">
                         <div>
                           Student Answer:{' '}
-                          <span className="text-cyan-300">
+                          <span className="font-semibold text-indigo-700">
                             {JSON.stringify(ans?.selected_answer ?? 'No answer')}
                           </span>
                         </div>
                         <div>
                           Correct Answer:{' '}
-                          <span className="text-emerald-300">
+                          <span className="font-semibold text-emerald-700">
                             {JSON.stringify(q.correct_answer)}
                           </span>
                         </div>
                       </div>
                     ) : (
                       <div className="mt-3 space-y-3">
-                        <pre className="overflow-x-auto rounded-lg border border-white/10 bg-[#121722] p-3 text-xs text-cyan-200">
+                        <pre className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-900 p-3 text-xs text-slate-100">
                           <code>{ans?.submitted_code || '// No code submitted'}</code>
                         </pre>
                         {ans?.submitted_code && (
@@ -966,10 +965,10 @@ export function AdminDashboardPage() {
               })}
             </div>
 
-            <div className="mt-6 flex justify-end gap-3 border-t border-white/10 pt-4">
+            <div className="mt-6 flex justify-end gap-3 border-t border-slate-200 pt-4">
               <button
                 onClick={() => setReviewDetail(null)}
-                className="rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-300"
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700"
               >
                 Cancel
               </button>
