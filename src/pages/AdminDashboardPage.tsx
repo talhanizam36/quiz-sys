@@ -1179,20 +1179,91 @@ export function AdminDashboardPage() {
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
               />
               {qForm.question_type.startsWith('mcq') ? (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <textarea
-                    value={qForm.optionsText}
-                    onChange={(e) => setQForm({ ...qForm, optionsText: e.target.value })}
-                    placeholder="Options (one per line)"
-                    rows={3}
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
-                  />
-                  <input
-                    value={qForm.correctAnswerText}
-                    onChange={(e) => setQForm({ ...qForm, correctAnswerText: e.target.value })}
-                    placeholder="Correct Answer (comma-separated for multi)"
-                    className="h-fit rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
-                  />
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-slate-600">
+                      Options (select the correct answer{qForm.question_type === 'mcq_multi' ? 's' : ''})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setQForm({
+                          ...qForm,
+                          optionsText: qForm.optionsText
+                            ? `${qForm.optionsText}\nOption ${qForm.optionsText.split('\n').filter(Boolean).length + 1}`
+                            : 'Option 1',
+                        })
+                      }
+                      className="text-xs font-semibold text-indigo-600 hover:text-indigo-800"
+                    >
+                      + Add Option
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {qForm.optionsText.split('\n').map((opt, idx, arr) => {
+                      const selectedList =
+                        qForm.question_type === 'mcq_multi'
+                          ? qForm.correctAnswerText.split(',').map((s) => s.trim()).filter(Boolean)
+                          : [qForm.correctAnswerText.trim()];
+                      const isCorrect = opt.trim() !== '' && selectedList.includes(opt.trim());
+
+                      return (
+                        <div key={idx} className="flex items-center gap-2">
+                          <input
+                            type={qForm.question_type === 'mcq_multi' ? 'checkbox' : 'radio'}
+                            name="mcq-correct"
+                            checked={isCorrect}
+                            onChange={() => {
+                              const val = opt.trim();
+                              if (!val) return;
+                              if (qForm.question_type === 'mcq_single') {
+                                setQForm({ ...qForm, correctAnswerText: val });
+                              } else {
+                                const next = isCorrect
+                                  ? selectedList.filter((s) => s !== val)
+                                  : [...selectedList, val];
+                                setQForm({ ...qForm, correctAnswerText: next.join(', ') });
+                              }
+                            }}
+                            className="h-4 w-4 accent-emerald-600"
+                            title="Mark as correct answer"
+                          />
+                          <input
+                            type="text"
+                            value={opt}
+                            onChange={(e) => {
+                              const nextArr = [...arr];
+                              const oldVal = nextArr[idx].trim();
+                              nextArr[idx] = e.target.value;
+                              let nextCorrect = qForm.correctAnswerText;
+                              if (oldVal && isCorrect && qForm.question_type === 'mcq_single') {
+                                nextCorrect = e.target.value;
+                              }
+                              setQForm({
+                                ...qForm,
+                                optionsText: nextArr.join('\n'),
+                                correctAnswerText: nextCorrect,
+                              });
+                            }}
+                            placeholder={`Option ${idx + 1}`}
+                            className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none"
+                          />
+                          {arr.length > 2 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const nextArr = arr.filter((_, i) => i !== idx);
+                                setQForm({ ...qForm, optionsText: nextArr.join('\n') });
+                              }}
+                              className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs text-rose-500 hover:bg-rose-50"
+                            >
+                              ×
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               ) : (
                 <textarea
