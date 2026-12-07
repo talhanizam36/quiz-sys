@@ -1,0 +1,116 @@
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { supabaseAdmin } from '../_lib/supabaseAdmin.js';
+import {
+  STUDENT_COOKIE_NAME,
+  clearCookie,
+  hashToken,
+  parseCookies,
+} from '../_lib/security.js';
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  const cookies = parseCookies(req);
+  const rawToken = cookies[STUDENT_COOKIE_NAME];
+  if (!rawToken) {
+    return res.status(401).json({ error: 'No active quiz session' });
+  }
+
+  const tokenHash = hashToken(rawToken);
+  const { data: session } = await supabaseAdmin
+    .from('quiz_sessions')
+    .select('id, quiz_id, status')
+    .eq('session_token_hash', tokenHash)
+    .maybeSingle();
+
+  if (!session) {
+    return res.status(401).json({ error: 'Invalid session' });
+  }
+
+  if (session.status !== 'in_progress') {
+    return res.status(409).json({ error: 'Assessment already submitted' });
+  }
+
+  // Lock the session
+  const { error: lockError } = await supabaseAdmin
+    .from('quiz_sessions')
+    .update({ status: 'submitted', submitted_at: new Date().toISOString() })
+    .eq('id', session.id);
+
+  if (lockError) {
+    return res.status(500).json({ error: 'Failed to lock assessment' });
+  }
+
+  // Grade MCQs server-side
+  const { data: questions } = await supabaseAdmin
+    .from('questions')
+    .select('id, question_type, correct_answer, marks')
+    .eq('quiz_id', session.quiz_id);
+
+  const { data: answers } = await supabaseAdmin
+    .from('student_answers')
+    .select('id, question_id, selected_answer, submitted_code')
+    .eq('session_id', session.id);
+
+  const answerMap = new Map((answers || []).map((a) => [a.question_id, a]));
+
+  let totalMarks = 0;
+  let obtainedMarks = 0;
+  let hasManualReview = false;
+
+  for (const q of questions || []) {
+    const qMarks = Number(q.marks) || 0;
+    totalMarks += qMarks;
+    const ans = answerMap.get(q.id);
+
+    if (q.question_type === 'mcq_single') {
+      const isCorrect = ans && ans.selected_answer === q.correct_answer;
+      const awarded = isCorrect ? qMarks : 0;
+      obtainedMarks += awarded;
+      if (ans) {
+        await supabaseAdmin
+          .from('student_answers')
+          .update({ marks_awarded: awarded })
+          .eq('id', ans.id);
+      }
+    } else if (q.question_type === 'mcq_multi') {
+      const expected = Array.isArray(q.correct_answer) ? [...q.correct_answer].sort() : [];
+      const given =
+        ans && Array.isArray(ans.selected_answer) ? [...ans.selected_answer].sort() : [];
+      const isCorrect =
+        expected.length === given.length && expected.every((v, i) => v === given[i]);
+      const awarded = isCorrect ? qMarks : 0;
+      obtainedMarks += awarded;
+      if (ans) {
+        await supabaseAdmin
+          .from('student_answers')
+          .update({ marks_awarded: awarded })
+          .eq('id', ans.id);
+      }
+    } else {
+      // code / practical questions require manual or isolated runner review
+      hasManualReview = true;
+    }
+  }
+
+  const percentage = totalMarks > 0 ? Number(((obtainedMarks / totalMarks) * 100).toFixed(2)) : 0;
+
+  await supabaseAdmin.from('quiz_results').insert({
+    session_id: session.id,
+    total_marks: totalMarks,
+    obtained_marks: obtainedMarks,
+    percentage,
+    evaluation_status: hasManualReview ? 'pending_review' : 'auto_graded',
+  });
+
+  clearCookie(res, STUDENT_COOKIE_NAME);
+
+  // Neutral confirmation ONLY — never return score or answers
+  return res.status(200).json({
+    success: true,
+    message:
+      'Your assessment has been submitted successfully. Your results will be reviewed by the instructor.',
+  });
+}

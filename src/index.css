@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg-primary: #0b0e14;
+  --color-bg-secondary: #121722;
+  --color-bg-card: #161c2a;
+  --color-bg-elevated: #1c2436;
+  --color-border-subtle: rgba(255, 255, 255, 0.08);
+  --color-border-glow: rgba(124, 58, 237, 0.45);
+  --color-accent-primary: #7c3aed;
+  --color-accent-secondary: #06b6d4;
+  --color-accent-success: #10b981;
+  --color-accent-warning: #f59e0b;
+  --color-accent-danger: #ef4444;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-bg-primary);
+    color: #f1f5f9;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0b0e14;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #273147;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #3b4969;
+  }
+}
+
+.gaming-card {
+  background: linear-gradient(145deg, rgba(28, 36, 54, 0.85), rgba(18, 23, 34, 0.95));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.gaming-card:hover {
+  border-color: rgba(124, 58, 237, 0.45);
+  box-shadow: 0 14px 36px -12px rgba(124, 58, 237, 0.25);
+}
+
+.glow-btn {
+  background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 50%, #06b6d4 100%);
+  background-size: 200% auto;
+  transition: background-position 0.3s ease, transform 0.15s ease, box-shadow 0.2s ease;
+  box-shadow: 0 4px 20px -4px rgba(124, 58, 237, 0.5);
+}
+
+.glow-btn:hover:not(:disabled) {
+  background-position: right center;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 25px -4px rgba(6, 182, 212, 0.55);
+}
+
+.glow-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
