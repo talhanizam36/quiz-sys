@@ -147,109 +147,150 @@ export function StudentAccessPage() {
       <Navbar studentName={step === 'dashboard' ? studentName : undefined} />
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        {step === 'password' && (
-          <div className="mx-auto mt-10 max-w-md">
-            <div className="gaming-card rounded-3xl p-8">
-              <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-600/30 to-cyan-500/30 shadow-lg shadow-violet-600/20">
-                <KeyRound className="h-7 w-7 text-cyan-400" />
+        {(step === 'password' || step === 'info') && (
+          <div className="mx-auto mt-6 grid max-w-5xl grid-cols-1 items-center gap-8 lg:grid-cols-12">
+            {/* Left Gaming Showcase */}
+            <div className="space-y-6 lg:col-span-7">
+              <div className="inline-flex items-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-violet-300">
+                <Gamepad2 className="h-4 w-4 text-cyan-400" />
+                <span>Next-Gen Coding Arena</span>
               </div>
-              <h1 className="text-2xl font-extrabold tracking-tight text-white">
-                Student Arena Access
+              <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl">
+                Level Up Your{' '}
+                <span className="bg-gradient-to-r from-violet-400 via-indigo-400 to-cyan-400 bg-clip-text text-transparent">
+                  Web Dev Skills
+                </span>
               </h1>
-              <p className="mt-2 text-sm text-slate-400">
-                Enter the common assessment access password provided by your instructor.
+              <p className="max-w-lg text-sm leading-relaxed text-slate-400">
+                Enter the assessment arena to tackle interactive MCQs and real-time HTML, CSS, and
+                JavaScript challenges in an isolated sandbox.
               </p>
 
-              {error && (
-                <div className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
-                  {error}
-                </div>
-              )}
-
-              <form onSubmit={handleVerifyPassword} className="mt-6 space-y-4">
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
-                    Access Password
-                  </label>
-                  <div className="relative">
-                    <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-500" />
-                    <input
-                      type="password"
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Enter access password"
-                      className="w-full rounded-xl border border-white/10 bg-[#07090f] py-3 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-violet-500 focus:outline-none"
-                    />
-                  </div>
-                </div>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="glow-btn flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold text-white disabled:opacity-50"
-                >
-                  <span>{loading ? 'Verifying...' : 'Unlock Assessments'}</span>
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </form>
-            </div>
-          </div>
-        )}
-
-        {step === 'info' && (
-          <div className="mx-auto mt-10 max-w-md">
-            <div className="gaming-card rounded-3xl p-8">
-              <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-cyan-500/30 to-violet-600/30 shadow-lg shadow-cyan-500/20">
-                <UserCheck className="h-7 w-7 text-cyan-400" />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {[
+                  { icon: Code2, title: 'Live Sandbox', desc: 'Isolated code & preview' },
+                  { icon: Clock, title: 'Auto-Saved', desc: 'Resume on refresh' },
+                  { icon: Trophy, title: 'Fair Play', desc: 'One attempt per quiz' },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div
+                      key={item.title}
+                      className="rounded-2xl border border-white/10 bg-[#0e131f]/80 p-4"
+                    >
+                      <Icon className="h-5 w-5 text-cyan-400" />
+                      <div className="mt-2 text-xs font-bold text-white">{item.title}</div>
+                      <div className="mt-0.5 text-[11px] text-slate-400">{item.desc}</div>
+                    </div>
+                  );
+                })}
               </div>
-              <h1 className="text-2xl font-extrabold tracking-tight text-white">Player Profile</h1>
-              <p className="mt-2 text-sm text-slate-400">
-                Enter your full name and email address to enter the assessment arena.
-              </p>
+            </div>
 
-              {error && (
-                <div className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
-                  {error}
+            {/* Right Access / Profile Card */}
+            <div className="lg:col-span-5">
+              {step === 'password' ? (
+                <div className="gaming-card rounded-3xl p-8">
+                  <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-600/30 to-cyan-500/30 shadow-lg shadow-violet-600/20">
+                    <KeyRound className="h-7 w-7 text-cyan-400" />
+                  </div>
+                  <h2 className="text-2xl font-extrabold tracking-tight text-white">
+                    Student Arena Access
+                  </h2>
+                  <p className="mt-2 text-sm text-slate-400">
+                    Enter the common assessment access password provided by your instructor.
+                  </p>
+
+                  {error && (
+                    <div className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+                      {error}
+                    </div>
+                  )}
+
+                  <form onSubmit={handleVerifyPassword} className="mt-6 space-y-4">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                        Access Password
+                      </label>
+                      <div className="relative">
+                        <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-500" />
+                        <input
+                          type="password"
+                          required
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="Enter access password"
+                          className="w-full rounded-xl border border-white/10 bg-[#07090f] py-3 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-violet-500 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="glow-btn flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold text-white disabled:opacity-50"
+                    >
+                      <span>{loading ? 'Verifying...' : 'Unlock Assessments'}</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  </form>
+                </div>
+              ) : (
+                <div className="gaming-card rounded-3xl p-8">
+                  <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-cyan-500/30 to-violet-600/30 shadow-lg shadow-cyan-500/20">
+                    <UserCheck className="h-7 w-7 text-cyan-400" />
+                  </div>
+                  <h2 className="text-2xl font-extrabold tracking-tight text-white">
+                    Player Profile
+                  </h2>
+                  <p className="mt-2 text-sm text-slate-400">
+                    Enter your full name and email address to enter the assessment arena.
+                  </p>
+
+                  {error && (
+                    <div className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+                      {error}
+                    </div>
+                  )}
+
+                  <form onSubmit={handleLoadDashboard} className="mt-6 space-y-4">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                        Full Name
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        minLength={2}
+                        value={studentName}
+                        onChange={(e) => setStudentName(e.target.value)}
+                        placeholder="e.g. Alex Rivera"
+                        className="w-full rounded-xl border border-white/10 bg-[#07090f] px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-violet-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                        Email Address
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="alex@example.com"
+                        className="w-full rounded-xl border border-white/10 bg-[#07090f] px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-violet-500 focus:outline-none"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="glow-btn flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold text-white disabled:opacity-50"
+                    >
+                      <span>{loading ? 'Loading...' : 'Enter Arena'}</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  </form>
                 </div>
               )}
-
-              <form onSubmit={handleLoadDashboard} className="mt-6 space-y-4">
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
-                    Full Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    minLength={2}
-                    value={studentName}
-                    onChange={(e) => setStudentName(e.target.value)}
-                    placeholder="e.g. Alex Rivera"
-                    className="w-full rounded-xl border border-white/10 bg-[#07090f] px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-violet-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
-                    Email Address
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="alex@example.com"
-                    className="w-full rounded-xl border border-white/10 bg-[#07090f] px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-violet-500 focus:outline-none"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="glow-btn flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold text-white disabled:opacity-50"
-                >
-                  <span>{loading ? 'Loading...' : 'Enter Arena'}</span>
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </form>
             </div>
           </div>
         )}
