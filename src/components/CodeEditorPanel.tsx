@@ -30,6 +30,15 @@ export function CodeEditorPanel({
     return [html()];
   }, [language]);
 
+  const formattedCode = useMemo(() => {
+    if (!code) return '';
+    // Prettify single-line HTML starter code if needed
+    if (language === 'html' && !code.includes('\n') && code.includes('><')) {
+      return code.replace(/></g, '>\n<');
+    }
+    return code;
+  }, [code, language]);
+
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div className="flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#161c2a]">
@@ -52,8 +61,8 @@ export function CodeEditorPanel({
           )}
         </div>
         <CodeMirror
-          value={code}
-          height="320px"
+          value={formattedCode}
+          height="360px"
           theme={oneDark}
           extensions={extensions}
           onChange={(val) => onChange(val)}

@@ -25,11 +25,29 @@ export function StudentAccessPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Check if student already has an active session on mount
+  // Check if student already has an active session or saved dashboard state on mount
   useEffect(() => {
     fetch('/api/student/session')
       .then((r) => {
-        if (r.ok) navigate('/quiz');
+        if (r.ok) {
+          navigate('/quiz');
+          return;
+        }
+        const savedName = sessionStorage.getItem('dq_student_name');
+        const savedEmail = sessionStorage.getItem('dq_student_email');
+        if (savedName && savedEmail) {
+          setStudentName(savedName);
+          setEmail(savedEmail);
+          fetch(`/api/student/available-quizzes?email=${encodeURIComponent(savedEmail)}`)
+            .then(async (res) => {
+              if (res.ok) {
+                const data = await res.json();
+                setQuizzes(data.quizzes || []);
+                setStep('dashboard');
+              }
+            })
+            .catch(() => {});
+        }
       })
       .catch(() => {});
   }, [navigate]);
@@ -69,6 +87,8 @@ export function StudentAccessPage() {
       if (!res.ok) {
         setError(data.error || 'Failed to load quizzes');
       } else {
+        sessionStorage.setItem('dq_student_name', studentName.trim());
+        sessionStorage.setItem('dq_student_email', email.trim());
         setQuizzes(data.quizzes || []);
         setStep('dashboard');
       }
