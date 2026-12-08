@@ -39,7 +39,17 @@ interface DashboardStats {
 export function AdminDashboardPage() {
   const navigate = useNavigate();
   const [token, setToken] = useState<string>('');
-  const [tab, setTab] = useState<'overview' | 'quizzes' | 'results' | 'students' | 'settings'>('overview');
+  const [tab, setTab] = useState<'overview' | 'quizzes' | 'results' | 'students' | 'settings'>(() => {
+    const saved = sessionStorage.getItem('dq_admin_tab');
+    if (saved === 'quizzes' || saved === 'results' || saved === 'students' || saved === 'settings') {
+      return saved;
+    }
+    return 'overview';
+  });
+
+  useEffect(() => {
+    sessionStorage.setItem('dq_admin_tab', tab);
+  }, [tab]);
   const [settingsForm, setSettingsForm] = useState({
     student_access_password: '',
     gemini_api_key: '',
