@@ -22,7 +22,8 @@ import type { PublicQuiz } from '../types/quiz';
 
 export function StudentAccessPage() {
   const navigate = useNavigate();
-  const [step, setStep] = useState<'password' | 'info' | 'dashboard'>('password');
+  const [step, setStep] = useState<'password' | 'info' | 'otp' | 'dashboard'>('password');
+  const [otpCode, setOtpCode] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [studentName, setStudentName] = useState('');
@@ -87,25 +88,66 @@ export function StudentAccessPage() {
     }
   }
 
+  async function fetchDashboard() {
+    const res = await fetch(
+      `/api/student/available-quizzes?email=${encodeURIComponent(email.trim())}`
+    );
+    const data = await res.json();
+    if (!res.ok) {
+      setError(data.error || 'Failed to load quizzes');
+      return;
+    }
+    sessionStorage.setItem('dq_student_name', studentName.trim());
+    sessionStorage.setItem('dq_student_email', email.trim());
+    const list = data.quizzes || [];
+    setQuizzes(list);
+    if (list[0]) setActivePreviewQuizId(list[0].id);
+    setStep('dashboard');
+  }
+
   async function handleLoadDashboard(e: React.FormEvent) {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
-      const res = await fetch(
-        `/api/student/available-quizzes?email=${encodeURIComponent(email.trim())}`
-      );
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Failed to load quizzes');
-      } else {
-        sessionStorage.setItem('dq_student_name', studentName.trim());
-        sessionStorage.setItem('dq_student_email', email.trim());
-        const list = data.quizzes || [];
-        setQuizzes(list);
-        if (list[0]) setActivePreviewQuizId(list[0].id);
-        setStep('dashboard');
+      const otpRes = await fetch('/api/student/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      const otpData = await otpRes.json().catch(() => ({}));
+      if (!otpRes.ok) {
+        setError(otpData.error || 'Failed to send verification code');
+        return;
       }
+      if (otpData.otpRequired) {
+        setStep('otp');
+        return;
+      }
+      await fetchDashboard();
+    } catch {
+      setError('Network error. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleVerifyOtp(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const res = await fetch('/api/student/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), code: otpCode.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || 'Invalid verification code');
+        return;
+      }
+      await fetchDashboard();
     } catch {
       setError('Network error. Please try again.');
     } finally {
@@ -167,7 +209,7 @@ export function StudentAccessPage() {
   const pct = quizzes.length > 0 ? Math.round((completedCount / quizzes.length) * 100) : 0;
   const dashOffset = 188.5 - (188.5 * pct) / 100;
 
-  if (step === 'password' || step === 'info') {
+  if (step === 'password' || step === 'info' || step === 'otp') {
     return (
       <div className="min-h-screen bg-[#e7e7e7] text-[#141414]">
         <Navbar />
@@ -275,42 +317,74 @@ export function StudentAccessPage() {
                     </div>
                   )}
 
-                  <form onSubmit={handleLoadDashboard} className="mt-6 space-y-4">
-                    <div>
-                      <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#5c5c5c]">
-                        Full Name
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        minLength={2}
-                        value={studentName}
-                        onChange={(e) => setStudentName(e.target.value)}
-                        placeholder="e.g. Alex Rivera"
-                        className="w-full rounded-xl border border-[#141414]/15 bg-white px-4 py-3 text-sm text-[#141414] focus:border-[#141414] focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#5c5c5c]">
-                        Email Address
-                      </label>
-                      <input
-                        type="email"
-                        required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="alex@example.com"
-                        className="w-full rounded-xl border border-[#141414]/15 bg-white px-4 py-3 text-sm text-[#141414] focus:border-[#141414] focus:outline-none"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="glow-btn flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50"
-                    >
-                      <span>{loading ? 'Loading...' : 'Enter Workspace'}</span>
-                      <ArrowRight className="h-4 w-4" />
-                    </button>
+                  <form onSubmit={step === 'otp' ? handleVerifyOtp : handleLoadDashboard} className="mt-6 space-y-4">
+                    {step === 'otp' ? (
+                      <>
+                        <p className="text-xs text-[#5c5c5c]">
+                          We sent a 6-digit verification code to <strong>{email}</strong>.
+                        </p>
+                        <div>
+                          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#5c5c5c]">
+                            6-Digit Code
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            maxLength={6}
+                            value={otpCode}
+                            onChange={(e) => setOtpCode(e.target.value)}
+                            placeholder="123456"
+                            className="w-full rounded-xl border border-[#141414]/15 bg-white px-4 py-3 text-center font-mono text-lg tracking-widest text-[#141414] focus:border-[#141414] focus:outline-none"
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          disabled={loading}
+                          className="glow-btn flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50"
+                        >
+                          <span>{loading ? 'Verifying...' : 'Verify & Enter'}</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <div>
+                          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#5c5c5c]">
+                            Full Name
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            minLength={2}
+                            value={studentName}
+                            onChange={(e) => setStudentName(e.target.value)}
+                            placeholder="e.g. Alex Rivera"
+                            className="w-full rounded-xl border border-[#141414]/15 bg-white px-4 py-3 text-sm text-[#141414] focus:border-[#141414] focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#5c5c5c]">
+                            Email Address
+                          </label>
+                          <input
+                            type="email"
+                            required
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            placeholder="alex@example.com"
+                            className="w-full rounded-xl border border-[#141414]/15 bg-white px-4 py-3 text-sm text-[#141414] focus:border-[#141414] focus:outline-none"
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          disabled={loading}
+                          className="glow-btn flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50"
+                        >
+                          <span>{loading ? 'Loading...' : 'Enter Workspace'}</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </button>
+                      </>
+                    )}
                   </form>
                 </div>
               )}

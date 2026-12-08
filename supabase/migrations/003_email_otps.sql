@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS public.email_otps (
+  normalized_email TEXT PRIMARY KEY,
+  otp_hash TEXT NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  verified BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.email_otps ENABLE ROW LEVEL SECURITY;
