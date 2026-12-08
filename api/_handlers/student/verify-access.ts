@@ -19,7 +19,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const ip = getClientIp(req);
-  const rate = await checkRateLimit(`verify_access:${ip}`, 10, 300);
+  const rate = await checkRateLimit(`verify_access:${ip}`, 100, 300);
   if (!rate.allowed) {
     return res.status(429).json({
       error: 'Too many failed attempts. Please wait 5 minutes before trying again.',
