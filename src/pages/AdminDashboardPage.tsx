@@ -112,6 +112,9 @@ export function AdminDashboardPage() {
   const [importErrors, setImportErrors] = useState<string[]>([]);
 
   const [loadingReview, setLoadingReview] = useState(false);
+  const [savingReview, setSavingReview] = useState(false);
+  const [savingQuestion, setSavingQuestion] = useState(false);
+  const [importingQuestions, setImportingQuestions] = useState(false);
   const [recheckingAi, setRecheckingAi] = useState(false);
   const [unlockObjectiveMarks, setUnlockObjectiveMarks] = useState(false);
   const [reviewDetail, setReviewDetail] = useState<{
@@ -425,46 +428,51 @@ export function AdminDashboardPage() {
 
   async function handleSaveQuestion(e: React.FormEvent) {
     e.preventDefault();
-    if (!activeQuizForQuestions) return;
-    const options = qForm.optionsText
-      .split('\n')
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-    let correct_answer: unknown = null;
-    if (qForm.question_type === 'mcq_single') {
-      correct_answer = qForm.correctAnswerText.trim();
-    } else if (qForm.question_type === 'mcq_multi') {
-      correct_answer = qForm.correctAnswerText
-        .split(',')
+    if (!activeQuizForQuestions || savingQuestion) return;
+    setSavingQuestion(true);
+    try {
+      const options = qForm.optionsText
+        .split('\n')
         .map((s) => s.trim())
         .filter(Boolean);
-    }
 
-    const payload = {
-      ...(editingQuestionId ? { id: editingQuestionId } : {}),
-      quiz_id: activeQuizForQuestions.id,
-      question_type: qForm.question_type,
-      title: qForm.title,
-      description: qForm.description,
-      options: qForm.question_type.startsWith('mcq') ? options : [],
-      correct_answer,
-      starter_code: qForm.starter_code,
-      programming_language: qForm.programming_language,
-      marks: Number(qForm.marks),
-      explanation: qForm.explanation,
-      display_order: editingQuestionId ? undefined : quizQuestions.length + 1,
-    };
+      let correct_answer: unknown = null;
+      if (qForm.question_type === 'mcq_single') {
+        correct_answer = qForm.correctAnswerText.trim();
+      } else if (qForm.question_type === 'mcq_multi') {
+        correct_answer = qForm.correctAnswerText
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+      }
 
-    const res = await fetch('/api/admin/questions', {
-      method: editingQuestionId ? 'PUT' : 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify(payload),
-    });
-    if (res.ok) {
-      setEditingQuestionId('');
-      setQForm({ ...qForm, title: '', description: '', starter_code: '', explanation: '' });
-      openQuestionBuilder(activeQuizForQuestions);
+      const payload = {
+        ...(editingQuestionId ? { id: editingQuestionId } : {}),
+        quiz_id: activeQuizForQuestions.id,
+        question_type: qForm.question_type,
+        title: qForm.title,
+        description: qForm.description,
+        options: qForm.question_type.startsWith('mcq') ? options : [],
+        correct_answer,
+        starter_code: qForm.starter_code,
+        programming_language: qForm.programming_language,
+        marks: Number(qForm.marks),
+        explanation: qForm.explanation,
+        display_order: editingQuestionId ? undefined : quizQuestions.length + 1,
+      };
+
+      const res = await fetch('/api/admin/questions', {
+        method: editingQuestionId ? 'PUT' : 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        setEditingQuestionId('');
+        setQForm({ ...qForm, title: '', description: '', starter_code: '', explanation: '' });
+        await openQuestionBuilder(activeQuizForQuestions);
+      }
+    } finally {
+      setSavingQuestion(false);
     }
   }
 
@@ -565,18 +573,23 @@ export function AdminDashboardPage() {
   }
 
   async function confirmImport() {
-    if (!activeQuizForQuestions || importPreview.length === 0) return;
-    const res = await fetch('/api/admin/questions/import', {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({
-        quizId: activeQuizForQuestions.id,
-        questions: importPreview,
-      }),
-    });
-    if (res.ok) {
-      setImportPreview([]);
-      openQuestionBuilder(activeQuizForQuestions);
+    if (!activeQuizForQuestions || importPreview.length === 0 || importingQuestions) return;
+    setImportingQuestions(true);
+    try {
+      const res = await fetch('/api/admin/questions/import', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          quizId: activeQuizForQuestions.id,
+          questions: importPreview,
+        }),
+      });
+      if (res.ok) {
+        setImportPreview([]);
+        await openQuestionBuilder(activeQuizForQuestions);
+      }
+    } finally {
+      setImportingQuestions(false);
     }
   }
 
@@ -634,20 +647,25 @@ export function AdminDashboardPage() {
   }
 
   async function saveReview() {
-    if (!reviewDetail) return;
-    const adjustments = reviewDetail.questions.map((q) => ({
-      questionId: q.id,
-      marksAwarded: Number(markOverrides[q.id]) || 0,
-      feedback: feedbackOverrides[q.id] ?? '',
-    }));
-    const res = await fetch(`/api/admin/results/${reviewDetail.result.id}/review`, {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ adjustments }),
-    });
-    if (res.ok) {
-      setReviewDetail(null);
-      loadAll(token);
+    if (!reviewDetail || savingReview) return;
+    setSavingReview(true);
+    try {
+      const adjustments = reviewDetail.questions.map((q) => ({
+        questionId: q.id,
+        marksAwarded: Number(markOverrides[q.id]) || 0,
+        feedback: feedbackOverrides[q.id] ?? '',
+      }));
+      const res = await fetch(`/api/admin/results/${reviewDetail.result.id}/review`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ adjustments }),
+      });
+      if (res.ok) {
+        setReviewDetail(null);
+        await loadAll(token);
+      }
+    } finally {
+      setSavingReview(false);
     }
   }
 
@@ -1915,9 +1933,10 @@ export function AdminDashboardPage() {
                   <span>{importPreview.length} valid questions ready to import.</span>
                   <button
                     onClick={confirmImport}
-                    className="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white"
+                    disabled={importingQuestions}
+                    className="rounded-full bg-emerald-600 px-3.5 py-1.5 font-semibold text-white disabled:opacity-50"
                   >
-                    Confirm Import
+                    {importingQuestions ? 'Importing...' : 'Confirm Import'}
                   </button>
                 </div>
               )}
@@ -2087,8 +2106,16 @@ export function AdminDashboardPage() {
                   />
                 </div>
               )}
-              <button type="submit" className="glow-btn rounded-lg px-4 py-2 text-xs font-semibold text-white">
-                {editingQuestionId ? 'Update Question' : 'Add Question'}
+              <button
+                type="submit"
+                disabled={savingQuestion}
+                className="glow-btn rounded-full px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+              >
+                {savingQuestion
+                  ? 'Saving...'
+                  : editingQuestionId
+                    ? 'Update Question'
+                    : 'Add Question'}
               </button>
             </form>
 
@@ -2451,10 +2478,11 @@ export function AdminDashboardPage() {
                 </button>
                 <button
                   onClick={saveReview}
-                  className="glow-btn flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold text-white"
+                  disabled={savingReview}
+                  className="glow-btn flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold text-white disabled:opacity-50"
                 >
                   <CheckCircle2 className="h-4 w-4" />
-                  Save Review & Finalize
+                  {savingReview ? 'Saving Review...' : 'Save Review & Finalize'}
                 </button>
               </div>
             </div>
