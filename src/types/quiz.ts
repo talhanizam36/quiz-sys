@@ -1,6 +1,6 @@
 export type QuizDifficulty = 'Beginner' | 'Intermediate' | 'Advanced';
 export type QuizStatus = 'draft' | 'published' | 'scheduled' | 'closed' | 'archived';
-export type QuestionType = 'mcq_single' | 'mcq_multi' | 'code' | 'practical';
+export type QuestionType = 'mcq_single' | 'mcq_multi' | 'code' | 'practical' | 'file_upload';
 
 export interface PublicQuiz {
   id: string;

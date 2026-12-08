@@ -5,7 +5,7 @@ import { supabaseAdmin } from '../../_lib/supabaseAdmin.js';
 
 const questionSchema = z.object({
   quiz_id: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i),
-  question_type: z.enum(['mcq_single', 'mcq_multi', 'code', 'practical']),
+  question_type: z.enum(['mcq_single', 'mcq_multi', 'code', 'practical', 'file_upload']),
   title: z.string().min(2),
   description: z.string().default(''),
   image_url: z.string().nullable().optional(),

@@ -248,7 +248,9 @@ export function QuizAttemptPage() {
                     ? 'Multiple choice'
                     : currentQ.question_type === 'code'
                       ? 'Code writing'
-                      : 'Practical coding task'}
+                      : currentQ.question_type === 'file_upload'
+                        ? 'File upload'
+                        : 'Practical coding task'}
               </span>
               <span className="text-xs font-semibold text-[#5c5c5c]">
                 {currentQ.marks} {currentQ.marks === 1 ? 'Mark' : 'Marks'}
@@ -357,6 +359,57 @@ export function QuizAttemptPage() {
                           <li key={i}>{c}</li>
                         ))}
                       </ul>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {currentQ.question_type === 'file_upload' && (
+                <div className="rounded-2xl border border-dashed border-[#141414]/25 bg-white p-6 text-center">
+                  <p className="text-sm font-semibold text-[#141414]">
+                    Upload your project or solution file
+                  </p>
+                  <p className="mt-1 text-xs text-[#5c5c5c]">
+                    Supported formats: .zip, .html, .css, .js, .jsx, .pdf, .png, .jpg (Max 2 MB)
+                  </p>
+                  <label className="glow-btn mt-4 inline-block cursor-pointer px-5 py-2.5 text-xs">
+                    Choose File
+                    <input
+                      type="file"
+                      accept=".zip,.html,.css,.js,.jsx,.pdf,.png,.jpg,.jpeg"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        if (file.size > 2 * 1024 * 1024) {
+                          setError('File size must be 2 MB or less.');
+                          return;
+                        }
+                        setError('');
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          const payload = JSON.stringify({
+                            name: file.name,
+                            size: file.size,
+                            type: file.type,
+                            dataUrl: reader.result,
+                          });
+                          updateCode(currentQ.id, payload);
+                        };
+                        reader.readAsDataURL(file);
+                      }}
+                    />
+                  </label>
+                  {currentAns?.submitted_code && (
+                    <div className="mt-4 rounded-xl bg-[#dff164]/40 px-4 py-2 text-xs font-semibold text-[#141414]">
+                      Uploaded:{' '}
+                      {(() => {
+                        try {
+                          return JSON.parse(currentAns.submitted_code).name;
+                        } catch {
+                          return 'File attached';
+                        }
+                      })()}
                     </div>
                   )}
                 </div>

@@ -2037,6 +2037,7 @@ export function AdminDashboardPage() {
                   <option value="mcq_multi">MCQ (Multi-Select)</option>
                   <option value="code">Code Writing</option>
                   <option value="practical">Practical Task</option>
+                  <option value="file_upload">File Upload (.zip, .html, .pdf, .png)</option>
                 </select>
                 <input
                   type="number"
@@ -2486,6 +2487,27 @@ export function AdminDashboardPage() {
                             </div>
                           );
                         })}
+                      </div>
+                    ) : q.question_type === 'file_upload' ? (
+                      <div className="mt-3">
+                        {(() => {
+                          try {
+                            const f = JSON.parse(ans?.submitted_code || '{}');
+                            if (!f.dataUrl) return <span className="text-xs text-[#5c5c5c]">No file uploaded.</span>;
+                            return (
+                              <a
+                                href={f.dataUrl}
+                                download={f.name || 'submission'}
+                                className="inline-flex items-center gap-2 rounded-full bg-[#dff164] px-4 py-2 text-xs font-semibold text-[#141414]"
+                              >
+                                <Download className="h-3.5 w-3.5" />
+                                Download {f.name} ({Math.round((f.size || 0) / 1024)} KB)
+                              </a>
+                            );
+                          } catch {
+                            return <span className="text-xs text-[#5c5c5c]">No file uploaded.</span>;
+                          }
+                        })()}
                       </div>
                     ) : (
                       <div className="mt-3 space-y-3">
