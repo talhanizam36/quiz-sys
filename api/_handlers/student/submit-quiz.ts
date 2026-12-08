@@ -129,6 +129,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     evaluation_status: hasManualReview ? 'pending_review' : 'auto_graded',
   });
 
+  const tabSwitches = Number(req.body?.tabSwitches) || 0;
+  const largePastes = Number(req.body?.largePastes) || 0;
+  if (tabSwitches > 0 || largePastes > 0) {
+    await supabaseAdmin.from('audit_logs').insert({
+      action: 'integrity_report',
+      entity_type: 'quiz_session',
+      entity_id: session.id,
+      details: { tabSwitches, largePastes },
+    });
+  }
+
   clearCookie(res, STUDENT_COOKIE_NAME);
 
   // Neutral confirmation ONLY — never return score or answers

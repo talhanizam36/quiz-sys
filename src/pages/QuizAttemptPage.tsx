@@ -25,6 +25,9 @@ export function QuizAttemptPage() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [tabSwitches, setTabSwitches] = useState(0);
+  const [largePastes, setLargePastes] = useState(0);
+  const [integrityWarning, setIntegrityWarning] = useState('');
   const saveTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -53,11 +56,31 @@ export function QuizAttemptPage() {
       .catch(() => navigate('/'));
   }, [navigate]);
 
+  useEffect(() => {
+    const onVis = () => {
+      if (document.hidden) {
+        setTabSwitches((c) => {
+          const next = c + 1;
+          setIntegrityWarning(
+            `Tab switch detected (${next}). Please stay on this assessment page.`
+          );
+          return next;
+        });
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
   const handleSubmit = useCallback(async () => {
     setSubmitting(true);
     setError('');
     try {
-      const res = await fetch('/api/student/submit-quiz', { method: 'POST' });
+      const res = await fetch('/api/student/submit-quiz', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tabSwitches, largePastes }),
+      });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || 'Submission failed');
@@ -69,7 +92,7 @@ export function QuizAttemptPage() {
       setError('Network error while submitting.');
       setSubmitting(false);
     }
-  }, [navigate]);
+  }, [navigate, tabSwitches, largePastes]);
 
   useEffect(() => {
     if (secondsLeft === null) return;
@@ -230,6 +253,12 @@ export function QuizAttemptPage() {
           </div>
         </div>
 
+        {integrityWarning && (
+          <div className="mb-4 rounded-2xl bg-[#f3c95e]/30 px-4 py-3 text-xs font-semibold text-[#7f5700]">
+            {integrityWarning}
+          </div>
+        )}
+
         {error && (
           <div className="mb-4 rounded-2xl bg-[#a8372b]/10 px-4 py-3 text-sm font-medium text-[#a8372b]">
             {error}
@@ -257,12 +286,18 @@ export function QuizAttemptPage() {
               </span>
             </div>
 
-            <h2 className="text-xl font-semibold text-[#141414]">{currentQ.title}</h2>
-            {currentQ.description && (
-              <p className="mt-2 whitespace-pre-wrap text-sm text-[#333333]">
-                {currentQ.description}
-              </p>
-            )}
+            <div
+              className="select-none"
+              onCopy={(e) => e.preventDefault()}
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              <h2 className="text-xl font-semibold text-[#141414]">{currentQ.title}</h2>
+              {currentQ.description && (
+                <p className="mt-2 whitespace-pre-wrap text-sm text-[#333333]">
+                  {currentQ.description}
+                </p>
+              )}
+            </div>
 
             {currentQ.code_snippet && (
               <pre className="mt-4 overflow-x-auto rounded-2xl bg-[#0e0e0f] p-4 text-xs text-[#f3f3f1]">
@@ -279,7 +314,21 @@ export function QuizAttemptPage() {
             )}
 
             {/* Clozly Checklist-style Options */}
-            <div className="mt-6">
+            <div
+              className="mt-6 select-none"
+              onCopy={(e) => {
+                if (currentQ.question_type.startsWith('mcq')) e.preventDefault();
+              }}
+              onContextMenu={(e) => {
+                if (currentQ.question_type.startsWith('mcq')) e.preventDefault();
+              }}
+              onPaste={(e) => {
+                const pasted = e.clipboardData?.getData('text') || '';
+                if (pasted.length > 40) {
+                  setLargePastes((c) => c + 1);
+                }
+              }}
+            >
               {currentQ.question_type === 'mcq_single' && (
                 <div className="divide-y divide-[#141414]/10 rounded-2xl border border-[#141414]/10 bg-white">
                   {(currentQ.options || []).map((opt) => {
