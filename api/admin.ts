@@ -12,6 +12,7 @@ import recheckResult from './_handlers/admin/results/[id]/recheck.js';
 import sendScoreEmail from './_handlers/admin/results/[id]/send-email.js';
 import exportResults from './_handlers/admin/export.js';
 import settingsHandler from './_handlers/admin/settings.js';
+import analyticsHandler from './_handlers/admin/analytics.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const pathname = new URL(req.url || '', 'http://localhost').pathname;
@@ -48,6 +49,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
   if (segments[0] === 'export' && segments.length === 1) return exportResults(req, res);
   if (segments[0] === 'settings' && segments.length === 1) return settingsHandler(req, res);
+  if (segments[0] === 'analytics' && segments.length === 1) return analyticsHandler(req, res);
 
   return res.status(404).json({ error: 'Admin endpoint not found' });
 }

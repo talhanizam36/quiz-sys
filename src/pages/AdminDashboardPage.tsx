@@ -125,6 +125,9 @@ export function AdminDashboardPage() {
   const [markOverrides, setMarkOverrides] = useState<Record<string, number>>({});
   const [feedbackOverrides, setFeedbackOverrides] = useState<Record<string, string>>({});
   const [selectedResultIds, setSelectedResultIds] = useState<string[]>([]);
+  const [questionAnalytics, setQuestionAnalytics] = useState<
+    Array<{ id: string; title: string; question_type: string; marks: number; attempts: number; accuracy_pct: number }>
+  >([]);
   const [emailPreviewModal, setEmailPreviewModal] = useState<{
     resultId: string;
     to: string;
@@ -281,6 +284,19 @@ export function AdminDashboardPage() {
     await supabase.auth.signOut();
     navigate('/admin/login');
   }
+
+  useEffect(() => {
+    if (!token || quizFilter === 'all') {
+      setQuestionAnalytics([]);
+      return;
+    }
+    fetch(`/api/admin/analytics?quizId=${encodeURIComponent(quizFilter)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => (r.ok ? r.json() : { questions: [] }))
+      .then((d) => setQuestionAnalytics(d.questions || []))
+      .catch(() => setQuestionAnalytics([]));
+  }, [token, quizFilter]);
 
   async function handleSaveQuiz(e: React.FormEvent) {
     e.preventDefault();
@@ -1301,6 +1317,46 @@ export function AdminDashboardPage() {
                   <div className="mt-1 text-xl font-bold text-[#a8372b]">
                     {Math.min(...filteredResults.map((r) => Number(r.percentage) || 0))}%
                   </div>
+                </div>
+              </div>
+            )}
+
+            {/* Question-by-Question Accuracy Chart (when a specific quiz is selected) */}
+            {quizFilter !== 'all' && questionAnalytics.length > 0 && (
+              <div className="gaming-card rounded-2xl p-6">
+                <div className="mb-4 flex items-center justify-between">
+                  <h3 className="text-base font-bold text-[#141414]">
+                    Question-by-Question Accuracy
+                  </h3>
+                  <span className="text-xs text-[#5c5c5c]">
+                    {questionAnalytics.length} questions
+                  </span>
+                </div>
+                <div className="space-y-3">
+                  {questionAnalytics.map((qa, idx) => (
+                    <div key={qa.id} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="truncate font-medium text-[#141414] max-w-[75%]">
+                          Q{idx + 1}. {qa.title}
+                        </span>
+                        <span className="font-mono font-bold text-[#141414]">
+                          {qa.accuracy_pct}%
+                        </span>
+                      </div>
+                      <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#f1f1f1]">
+                        <div
+                          className={`h-full rounded-full transition-all ${
+                            qa.accuracy_pct >= 70
+                              ? 'bg-[#dff164]'
+                              : qa.accuracy_pct >= 40
+                                ? 'bg-[#f3c95e]'
+                                : 'bg-[#f27b69]'
+                          }`}
+                          style={{ width: `${qa.accuracy_pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
